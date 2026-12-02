@@ -142,7 +142,7 @@ details summary{cursor:pointer;padding:6px 0;font-weight:650;list-style-position
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v0.7 · food search</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v0.8 · auto-update</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -841,6 +841,7 @@ function act(a,id){switch(a){
   (S.flog[todayK()]??=[]).push(e);if($('amSave')&&$('amSave').checked)S.foods.push({...e,id:uid(),used:1});buzz();save();close();render();toast('Logged');break}
  case 'scan':close();scanSheet();break;
  case 'bcGo':{stopScan();gotBarcode($('bcIn').value);break}
+ case 'doUpdate':location.replace(location.origin+location.pathname+'?v='+Date.now());break;
  case 'reset':ask('Erase everything?','Workouts, plans and check-ins on this device will be deleted. Copy a backup first if you want them.','Erase all',()=>{S=fresh();save();go('home');toast('All data erased')},true);break;
 }}
 document.addEventListener('pointerdown',unlockAudio,{once:true});
@@ -866,6 +867,12 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.set){const k=t.dataset.set;let v=t.type==='checkbox'?t.checked:t.value.trim();if(k==='rest'){if(!isNum(v,10,900)){toast('Rest must be 10–900 sec');t.value=S.profile.rest;return}v=Math.round(+v)}S.profile[k]=v;save();if(t.type==='checkbox'||k==='units')toast('Saved');wake()}
  else if(t.id==='rFile'&&t.files[0]){t.files[0].text().then(x=>{$('rTxt').value=x})}});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
+
+/* ---------- update check ---------- */
+const APP_VER='v0.8';
+async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+\.\d+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,1500);
 save();render();
 }
 </script></body></html>
