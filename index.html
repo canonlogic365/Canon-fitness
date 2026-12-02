@@ -142,7 +142,7 @@ details summary{cursor:pointer;padding:6px 0;font-weight:650;list-style-position
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v0.6 · fuel</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v0.7 · food search</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -474,7 +474,7 @@ function fuel(){const N=S.nutr,k=todayK();
  return `<div class="stack"><div class="row between"><div><span class="eyebrow">Fuel</span><h2>Today</h2></div>${btn('Settings','nSetup','','ghost','style="min-height:40px;padding:6px 12px"')}</div>
  ${nCheckDue()?card(`<div class="row between"><h3>Weekly nutrition check-in</h3><span class="tag">READY</span></div><p class="muted">See what your body actually burned this week and update your targets.</p>${btn('Run check-in','nCheck','','primary full')}`):''}
  ${card(`${nn?'':bar('Calories',d.kcal,t.kcal,'kcal')}${bar('Protein',d.p,t.p,'g')}${nn?'':`<div class="grid">${bar('Carbs',d.c,t.c,'g')}${bar('Fat',d.f,t.f,'g')}</div>`}
-  <div class="grid">${btn('+ Quick add','nQuick','','primary')}${btn('My foods','nFoods')}</div>${btn('Copy yesterday','nCopy','','ghost full')}`)}
+  <div class="grid">${btn('Search food','fSearch','','primary')}${btn('Scan barcode','scan','','primary')}</div><div class="grid">${btn('+ Quick add','nQuick')}${btn('My foods','nFoods')}</div>${btn('Copy yesterday','nCopy','','ghost full')}`)}
  ${card(`<h3>Logged today</h3>${log.length?log.map((f,i)=>`<div class="listrow row between"><div><b>${esc(f.name||'Quick add')}</b><br><small class="mono">${nn?'':esc(f.kcal)+' kcal · '}${esc(f.p)} g protein</small></div>${btn('✕','nDel',i,'iconbtn ghost','aria-label="Remove"')}</div>`).join(''):empty('Nothing yet. Quick add takes 5 seconds.')}`)}
  ${nn?'':card(`<div class="row between"><h3>Weight</h3>${tr.length?`<span class="tag">TREND ${trendNow().toFixed(1)} LB</span>`:''}</div>
   <div class="row"><input id="wIn" inputmode="decimal" placeholder="Today's weight (lb)" value="${esc(S.weights[k]??'')}">${btn('Save','wSave','','primary','style="flex:none"')}</div>
@@ -510,6 +510,58 @@ function checkSheet(){const N=S.nutr,u=expUpdate();if(!u.ok){sheet('Nutrition ch
  <div class="hint"><b>New burn estimate: ${u.next.toLocaleString()} kcal</b><br>Data says ${u.data.toLocaleString()}; blended with last estimate (${N.exp.toLocaleString()}) and capped at ±150.</div>
  <p>New targets: <b>${nt.kcal.toLocaleString()} kcal</b> · ${nt.p} g protein · ${nt.c} g carbs · ${nt.f} g fat</p>`}
  ${btn('Apply new targets','nApply',String(u.next),'primary full')}${btn('Keep current targets','nCheckSkip','','full')}</div>`)}
+
+/* ---------- food search + barcode (Phase 4) ---------- */
+const ZXING='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+const usdaKey=()=>(S.profile.usdaKey||'').trim()||'DEMO_KEY';
+let fq={q:'',res:[],busy:false,err:''},pick=null,scanner=null;
+const r1=v=>Math.round((+v||0)*10)/10;
+function usdaNut(f,nums,names){const n=f.foodNutrients||[];const hit=n.find(x=>nums.includes(String(x.nutrientNumber))&&(!x.unitName||/KCAL|G/i.test(x.unitName)))||n.find(x=>names.some(t=>(x.nutrientName||'').toLowerCase().startsWith(t))&&(!x.unitName||!/KJ/i.test(x.unitName)));return hit?+hit.value||0:0}
+async function searchUSDA(q){const u=`https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(usdaKey())}&query=${encodeURIComponent(q)}&pageSize=12&dataType=${encodeURIComponent('Foundation,SR Legacy,Branded')}`;
+ const r=await fetch(u);if(r.status===429)throw new Error('usda-limit');if(!r.ok)throw new Error('usda');const j=await r.json();
+ return(j.foods||[]).map(f=>{const p=usdaNut(f,['203'],['protein']),c=usdaNut(f,['205'],['carbohydrate']),fa=usdaNut(f,['204'],['total lipid']);let k=usdaNut(f,['208','957','958'],['energy']);if(!k)k=p*4+c*4+fa*9;
+  const sv=f.dataType==='Branded'&&f.servingSize&&/^g$/i.test(f.servingSizeUnit||'')?+f.servingSize:0;
+  return{src:f.dataType==='Branded'?'USDA branded':'USDA',name:(f.description||'').replace(/\b\w/g,s=>s).slice(0,80),brand:f.brandName||f.brandOwner||'',per100:{kcal:k,p,c,f:fa},serving:sv,servingText:f.householdServingFullText||''}})}
+function offMap(p){const n=p.nutriments||{};let k=+n['energy-kcal_100g']||0;if(!k&&n.energy_100g)k=+n.energy_100g/4.184;
+ return{src:'Open Food Facts',code:p.code,name:p.product_name||p.generic_name||'Unnamed product',brand:(p.brands||'').split(',')[0],per100:{kcal:k,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0},serving:+p.serving_quantity||0,servingText:p.serving_size||''}}
+async function searchOFF(q){const u=`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,generic_name,brands,nutriments,serving_size,serving_quantity`;
+ const r=await fetch(u);if(r.status===429)throw new Error('off-limit');if(!r.ok)throw new Error('off');const j=await r.json();return(j.products||[]).map(offMap).filter(x=>x.per100.kcal||x.per100.p)}
+async function lookupBarcode(code){const u=`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,generic_name,brands,nutriments,serving_size,serving_quantity`;
+ try{const r=await fetch(u);if(r.ok){const j=await r.json();if(j.status===1&&j.product){const m=offMap(j.product);if(m.per100.kcal||m.per100.p)return m}}}catch(e){}
+ try{const r=await searchUSDA(code);const b=r.find(x=>x.src==='USDA branded');if(b)return b}catch(e){}
+ return null}
+function searchSheet(){const nn=S.nutr.noNumbers;
+ sheet('Search foods',`<div class="stack"><form id="fqForm" class="row" onsubmit="return false"><input id="fqIn" type="search" enterkeyhint="search" placeholder="e.g. chicken breast, greek yogurt" value="${esc(fq.q)}" autocomplete="off">${btn('Go','fqGo','','primary','style="flex:none"')}</form>
+ ${btn('Scan a barcode','scan','','full')}
+ ${fq.busy?'<p class="muted">Searching…</p>':''}${fq.err?`<div class="flag">${esc(fq.err)}</div>`:''}
+ <div class="pickerlist">${fq.res.map((f,i)=>`<button class="pick" data-act="fqPick" data-id="${i}"><b>${esc(f.name)}</b><small>${f.brand?esc(f.brand)+' · ':''}${esc(f.src)} · per 100 g: ${nn?'':Math.round(f.per100.kcal)+' kcal · '}${r1(f.per100.p)} g protein</small></button>`).join('')}</div>
+ ${fq.res.length?'<small>USDA = lab-measured generic foods. Open Food Facts = crowd-sourced labels; double-check odd numbers.</small>':''}</div>`);
+ setTimeout(()=>{const i=$('fqIn');if(i&&!fq.res.length)i.focus()},50)}
+async function runSearch(q){q=(q||'').trim();if(q.length<2){toast('Type a food');return}fq={q,res:[],busy:true,err:''};searchSheet();
+ const [a,b]=await Promise.allSettled([searchUSDA(q),searchOFF(q)]);const res=[],errs=[];
+ if(a.status==='fulfilled')res.push(...a.value);else errs.push(a.reason&&a.reason.message==='usda-limit'?'USDA search limit reached. Add your free USDA key in Settings for more searches.':'USDA search unavailable.');
+ if(b.status==='fulfilled')res.push(...b.value);else errs.push(b.reason&&b.reason.message==='off-limit'?'Open Food Facts allows 10 searches a minute. Try again shortly.':'Open Food Facts unavailable.');
+ const offline=a.status==='rejected'&&b.status==='rejected'&&!/limit/.test(String(a.reason&&a.reason.message)+String(b.reason&&b.reason.message));
+ fq.busy=false;fq.res=res;fq.err=offline?'Food search needs an internet connection and the GitHub version of the app (canonlogic365.github.io/Canon-fitness). Quick add still works.':(res.length?'':errs.join(' ')||'No matches. Try simpler words.');
+ if(res.length&&errs.length)fq.err=errs.join(' ');if(!$('modal').classList.contains('hidden')&&$('fqIn'))searchSheet()}
+function amountSheet(){const f=pick,nn=S.nutr.noNumbers,g=+pick.g||100,m=g/100,x={kcal:f.per100.kcal*m,p:f.per100.p*m,c:f.per100.c*m,f:f.per100.f*m};
+ sheet(esc(f.name),`<div class="stack"><small>${f.brand?esc(f.brand)+' · ':''}${esc(f.src)}${f.servingText?' · serving: '+esc(f.servingText):''}</small>
+ <label>Amount (grams)<input id="amG" inputmode="decimal" value="${esc(g)}"></label>
+ <div class="opt">${f.serving?btn(`1 serving (${Math.round(f.serving)} g)`,'amSet',f.serving):''}${btn('100 g','amSet',100)}${btn('1 oz (28 g)','amSet',28)}${btn('4 oz (113 g)','amSet',113)}</div>
+ <div class="coach up"><b>${nn?'':Math.round(x.kcal)+' kcal · '}${r1(x.p)} g P</b><span>${nn?'':r1(x.c)+' g carbs · '+r1(x.f)+' g fat'}</span></div>
+ <label class="checkline"><input type="checkbox" id="amSave"> Save this amount to My foods</label>
+ ${btn('Log it','amLog','','primary full')}${btn('‹ Back to results','amBack','','ghost full')}</div>`)}
+function loadZXing(){return new Promise((ok,no)=>{if(window.ZXing)return ok();const s=document.createElement('script');s.src=ZXING;s.onload=()=>ok();s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})}
+function stopScan(){try{scanner&&scanner.reset()}catch(e){}scanner=null}
+async function scanSheet(){sheet('Scan a barcode',`<div class="stack"><div style="position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3"><video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid var(--accent);border-radius:10px"></div></div>
+ <p class="muted" id="scanMsg">Point the camera at the barcode. Hold steady.</p>
+ <div class="row"><input id="bcIn" inputmode="numeric" placeholder="Or type the barcode number">${btn('Look up','bcGo','','primary','style="flex:none"')}</div></div>`);
+ try{await loadZXing();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('cam');
+  scanner=new ZXing.BrowserMultiFormatReader();await scanner.decodeFromConstraints({video:{facingMode:'environment'}},$('scanV'),(res)=>{if(res){const code=res.getText();stopScan();buzz(80);gotBarcode(code)}});
+ }catch(e){const m=$('scanMsg');if(m)m.textContent=e.message==='lib'?'Scanner could not load. Type the barcode number instead.':'Camera is not available here. Allow camera access in Safari, or type the barcode number below.'}}
+async function gotBarcode(code){code=String(code).replace(/\D/g,'');if(code.length<6){toast('That barcode looks too short');return}const m=$('scanMsg');if(m)m.textContent='Looking up '+code+'…';
+ const f=await lookupBarcode(code);if(!f){if(m)m.textContent='Not found in the databases. Use Quick add for this one.';else toast('Barcode not found');return}
+ pick={...f,g:f.serving||100};amountSheet()}
 
 /* ---------- views ---------- */
 const icons={home:'<path d="M3 10 12 3l9 7v10H3z"/><path d="M9 20v-7h6v7"/>',train:'<path d="M6 7v10M3 9v6m15-8v10m3-8v6M6 12h12"/>',recover:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',fuel:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',progress:'<path d="M3 3v18h18M7 16l5-5 4 3 5-7"/>',more:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
@@ -613,6 +665,7 @@ function more(){const p=S.profile;
  <label class="checkline"><input type="checkbox" data-set="rir" ${p.rir?'checked':''}> Track RIR (reps in reserve) column</label>
  <label class="checkline"><input type="checkbox" data-set="wake" ${p.wake?'checked':''}> Keep screen on during workouts</label>
  <label>Goal<input data-set="goal" value="${esc(p.goal)}" placeholder="e.g. Build strength, drop 10 lb"></label><label>Training phase<input data-set="phase" value="${esc(p.phase)}" placeholder="e.g. Rebuild block, week 2"></label>`)}
+ ${card(`<h3>Food database</h3><p class="muted">Search uses USDA (generic foods) and Open Food Facts (packaged foods). USDA's shared demo key allows only a few searches an hour. A free personal key from fdc.nal.usda.gov/api-key-signup raises that a lot.</p><label>USDA API key (optional)<input data-set="usdaKey" value="${esc(p.usdaKey||'')}" placeholder="DEMO_KEY" autocomplete="off"></label>`)}
  ${card(`<h3>Habits & weekly review</h3><div class="grid"><label>Planned workouts / week<select data-set="planDays">${[2,3,4,5,6].map(v=>`<option ${planDays()===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Review day<select data-set="reviewDay">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i)=>`<option value="${i}" ${+(p.reviewDay??0)===i?'selected':''}>${d}</option>`).join('')}</select></label></div>${btn('Edit my habits','habitSetup','','full')}`)}
  ${card(`<h3>Backup</h3><p class="muted">Your data lives in this browser on this device. Copy a backup now and then, and paste it into Notes or your Drive.</p><div class="grid">${btn('Copy backup','copyBackup')}${btn('Restore','restore')}</div>${btn('Erase everything','reset','','danger full')}`)}
  ${card(`<h3>Use it at the gym</h3><p class="muted">Open this page from its link in your phone's browser, then Share → Add to Home Screen. It opens full-screen like an app, and the rest timer and screen-on setting work best there.</p>`)}
@@ -621,7 +674,7 @@ function more(){const p=S.profile;
 /* ---------- sheet ---------- */
 let onOk=null,picker=null,ed=null;
 function sheet(title,body){$('sheet').innerHTML=`<div class="sheethead"><h2>${title}</h2>${btn('✕','close','','iconbtn ghost','aria-label="Close"')}</div>${body}`;$('modal').classList.remove('hidden');document.body.style.overflow='hidden';$('sheet').scrollTop=0}
-function close(){$('modal').classList.add('hidden');$('sheet').innerHTML='';document.body.style.overflow='';onOk=null;picker=null}
+function close(){if(typeof stopScan==='function')stopScan();$('modal').classList.add('hidden');$('sheet').innerHTML='';document.body.style.overflow='';onOk=null;picker=null}
 function ask(title,body,okLabel,fn,danger){onOk=fn;sheet(title,`<div class="stack"><p class="muted">${body}</p>${btn(okLabel,'ok','',danger?'danger full':'primary full')}${btn('Cancel','close','','ghost full')}</div>`)}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden'))close()});
@@ -778,6 +831,15 @@ function act(a,id){switch(a){
  case 'nCheck':checkSheet();break;
  case 'nApply':S.nutr.exp=+id;S.nutr.targets=calcTargets(S.nutr.exp);S.nutr.lastCheck=new Date().toISOString();save();close();render();toast('Targets updated');break;
  case 'nCheckSkip':S.nutr.lastCheck=new Date().toISOString();S.nutr.targets=calcTargets(S.nutr.exp);save();close();render();break;
+ case 'fSearch':close();fq={q:'',res:[],busy:false,err:''};searchSheet();break;
+ case 'fqGo':runSearch($('fqIn').value);break;
+ case 'fqPick':{const f=fq.res[+id];if(f){pick={...f,g:f.serving||100};amountSheet()}break}
+ case 'amSet':pick.g=+id;amountSheet();break;
+ case 'amBack':searchSheet();break;
+ case 'amLog':{const g=+$('amG').value;if(!isNum(g,1,5000)){toast('Enter grams');break}const m=g/100,P=pick.per100;const e={name:`${pick.name} (${Math.round(g)} g)`,kcal:Math.round(P.kcal*m),p:r1(P.p*m),c:r1(P.c*m),f:r1(P.f*m)};
+  (S.flog[todayK()]??=[]).push(e);if($('amSave')&&$('amSave').checked)S.foods.push({...e,id:uid(),used:1});buzz();save();close();render();toast('Logged');break}
+ case 'scan':close();scanSheet();break;
+ case 'bcGo':{stopScan();gotBarcode($('bcIn').value);break}
  case 'reset':ask('Erase everything?','Workouts, plans and check-ins on this device will be deleted. Copy a backup first if you want them.','Erase all',()=>{S=fresh();save();go('home');toast('All data erased')},true);break;
 }}
 document.addEventListener('pointerdown',unlockAudio,{once:true});
@@ -791,7 +853,8 @@ document.addEventListener('input',e=>{const t=e.target,d=S.draft;
  else if(t.dataset.iq&&iq){iq[t.dataset.iq]=t.value.trim()}
  else if(t.dataset.rd){rd[t.dataset.rd]=t.value.trim()}
  else if(t.dataset.hcue&&hsel){hsel[t.dataset.hcue].cue=t.value}
- else if(t.id==='rvCue'&&rv){rv.cue=t.value}});
+ else if(t.id==='rvCue'&&rv){rv.cue=t.value}
+ else if(t.id==='amG'&&pick){const g=+t.value;if(g>0){pick.g=g;const m=g/100,P=pick.per100,nn=S.nutr.noNumbers,c=document.querySelector('#sheet .coach');if(c)c.innerHTML=`<b>${nn?'':Math.round(P.kcal*m)+' kcal · '}${r1(P.p*m)} g P</b><span>${nn?'':r1(P.c*m)+' g carbs · '+r1(P.f*m)+' g fat'}</span>`}}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.iqc&&iq){iq[t.dataset.iqc]=t.checked;render();return}
  if(t.dataset.hk&&hsel){const k=t.dataset.hk;hsel[k]=hsel[k]||{cue:HABITS[k].cue,target:5};hsel[k].on=t.checked;const sc=$('sheet').scrollTop;habitSheet();$('sheet').scrollTop=sc;return}
@@ -801,7 +864,7 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.mob!=null){S.mobility[t.dataset.mob]=t.checked;save();render()}
  else if(t.dataset.set){const k=t.dataset.set;let v=t.type==='checkbox'?t.checked:t.value.trim();if(k==='rest'){if(!isNum(v,10,900)){toast('Rest must be 10–900 sec');t.value=S.profile.rest;return}v=Math.round(+v)}S.profile[k]=v;save();if(t.type==='checkbox'||k==='units')toast('Saved');wake()}
  else if(t.id==='rFile'&&t.files[0]){t.files[0].text().then(x=>{$('rTxt').value=x})}});
-document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 save();render();
 }
 </script></body></html>
