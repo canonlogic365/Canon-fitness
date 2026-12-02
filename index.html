@@ -523,11 +523,12 @@ async function searchUSDA(q){const u=`https://api.nal.usda.gov/fdc/v1/foods/sear
   const sv=f.dataType==='Branded'&&f.servingSize&&/^g$/i.test(f.servingSizeUnit||'')?+f.servingSize:0;
   return{src:f.dataType==='Branded'?'USDA branded':'USDA',name:(f.description||'').replace(/\b\w/g,s=>s).slice(0,80),brand:f.brandName||f.brandOwner||'',per100:{kcal:k,p,c,f:fa},serving:sv,servingText:f.householdServingFullText||''}})}
 function offMap(p){const n=p.nutriments||{};let k=+n['energy-kcal_100g']||0;if(!k&&n.energy_100g)k=+n.energy_100g/4.184;
- return{src:'Open Food Facts',code:p.code,name:p.product_name||p.generic_name||'Unnamed product',brand:(p.brands||'').split(',')[0],per100:{kcal:k,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0},serving:+p.serving_quantity||0,servingText:p.serving_size||''}}
-async function searchOFF(q){const u=`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,generic_name,brands,nutriments,serving_size,serving_quantity`;
- const r=await fetch(u);if(r.status===429)throw new Error('off-limit');if(!r.ok)throw new Error('off');const j=await r.json();return(j.products||[]).map(offMap).filter(x=>x.per100.kcal||x.per100.p)}
-async function lookupBarcode(code){const u=`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,generic_name,brands,nutriments,serving_size,serving_quantity`;
- try{const r=await fetch(u);if(r.ok){const j=await r.json();if(j.status===1&&j.product){const m=offMap(j.product);if(m.per100.kcal||m.per100.p)return m}}}catch(e){}
+ return{src:'Open Food Facts',code:p.code,name:p.product_name||p.generic_name||'Unnamed product',brand:String(Array.isArray(p.brands)?p.brands[0]||'':(p.brands||'').split(',')[0]).replace(/^\w\w:/,''),per100:{kcal:k,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0},serving:+p.serving_quantity||0,servingText:p.serving_size||''}}
+async function offProduct(code){const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,generic_name,brands,nutriments,serving_size,serving_quantity`);if(!r.ok)return null;const j=await r.json();return j.status===1&&j.product?offMap(j.product):null}
+async function searchOFF(q){const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=8&fields=code,product_name`);if(r.status===429)throw new Error('off-limit');if(!r.ok)throw new Error('off');const j=await r.json();
+ const codes=(j.hits||[]).map(h=>h.code).filter(Boolean).slice(0,6);const out=await Promise.allSettled(codes.map(offProduct));
+ return out.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value).filter(x=>x.per100.kcal||x.per100.p)}
+async function lookupBarcode(code){try{const m=await offProduct(code);if(m&&(m.per100.kcal||m.per100.p))return m}catch(e){}
  try{const r=await searchUSDA(code);const b=r.find(x=>x.src==='USDA branded');if(b)return b}catch(e){}
  return null}
 function searchSheet(){const nn=S.nutr.noNumbers;
