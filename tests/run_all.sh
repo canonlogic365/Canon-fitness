@@ -2,7 +2,7 @@
 # Regression tests for Canon Fitness Pro (Playwright, 375x740 phone viewport).
 # Setup once: pip install playwright && playwright install chromium
 # Run:        bash tests/run_all.sh index.html      (screenshots go to $SHOTS, default /tmp)
-F="${1:-index.html}"; D="$(cd "$(dirname "$0")" && pwd)"; fail=0
+F="$(realpath "${1:-index.html}")"; D="$(cd "$(dirname "$0")" && pwd)"; fail=0
 for t in "$D"/test*.py; do n=$(basename "$t" .py); out=$(python3 "$t" "$F" 2>&1); code=$?
   errs=$(echo "$out" | grep "^ERRORS" | tail -1)
   ok=1; [ $code -ne 0 ] && ok=0

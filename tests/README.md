@@ -1,5 +1,5 @@
 # Tests
-9 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
+10 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
 
     pip install playwright && playwright install chromium
     bash tests/run_all.sh index.html
@@ -17,3 +17,4 @@ run_all.sh exits non-zero if any suite fails: a page error, a crash, or (test9) 
 | test7 | v1.0 safety fixes, equipment mode, not-today, cues, records |
 | test8 | v1.1 reasoning layer, negation, lab dates, clearance reset, kidney protein |
 | test9 | v1.2: 13 new conditions, heart (ACSM) clearance, symptom locks, T1D, ME/CFS pacing, lab units, migrations. Uses real pass/fail assertions |
+| test10 | v1.3: cardio coach (zones, condition picks, intervals, PAD rest), Apple Health clipboard import, exercise demo photos, silhouettes. Real assertions |

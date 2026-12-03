@@ -9,3 +9,6 @@ Adaptive training, habit and nutrition coach that runs in the browser. Built for
 All data stays in the browser on each device. Use Settings → Copy backup to save it.
 
 This is a coaching tool, not medical advice.
+
+## Credits
+Exercise demo photos and step-by-step text in `demos/`: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense).
