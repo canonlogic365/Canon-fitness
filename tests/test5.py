@@ -1,3 +1,4 @@
+import os
 import asyncio,sys,json
 from playwright.async_api import async_playwright
 USDA={"foods":[{"description":"Chicken, broilers or fryers, breast, meat only, cooked, roasted","dataType":"SR Legacy","foodNutrients":[{"nutrientNumber":"203","nutrientName":"Protein","value":31.0,"unitName":"G"},{"nutrientNumber":"204","nutrientName":"Total lipid (fat)","value":3.57,"unitName":"G"},{"nutrientNumber":"205","nutrientName":"Carbohydrate, by difference","value":0,"unitName":"G"},{"nutrientNumber":"208","nutrientName":"Energy","value":165,"unitName":"KCAL"}]}]}
@@ -21,9 +22,9 @@ async def main(path):
     await c('[data-act=nav][data-id=fuel]'); await c('[data-act=fSearch]')
     await pg.fill('#fqIn','chicken'); await pg.press('#fqIn','Enter'); await pg.wait_for_timeout(400)
     print('results', await pg.locator('[data-act=fqPick]').count())
-    await pg.screenshot(path='/home/claude/cfp/f1.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/f1.png',full_page=True)
     await c('[data-act=fqPick][data-id="0"]'); await c('[data-act=amSet][data-id="113"]')
-    await pg.screenshot(path='/home/claude/cfp/f2.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/f2.png',full_page=True)
     await c('[data-act=amLog]')
     s=await st(); k=sorted(s['flog'])[-1]; print('logged', s['flog'][k])
     # barcode manual

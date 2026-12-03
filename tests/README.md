@@ -1,10 +1,10 @@
 # Tests
-8 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
+9 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
 
     pip install playwright && playwright install chromium
     bash tests/run_all.sh index.html
 
-Each suite prints `ERRORS []` when the page threw no errors. test5 logs one expected CORS line when run from a local file (food search needs the live site).
+run_all.sh exits non-zero if any suite fails: a page error, a crash, or (test9) a failed assertion. test5 logs one expected CORS line when run from a local file (food search needs the live site).
 
 | Suite | Covers |
 |---|---|
@@ -16,3 +16,4 @@ Each suite prints `ERRORS []` when the page threw no errors. test5 logs one expe
 | test6 | v0.9 rings, + button, PRs, summary, charts |
 | test7 | v1.0 safety fixes, equipment mode, not-today, cues, records |
 | test8 | v1.1 reasoning layer, negation, lab dates, clearance reset, kidney protein |
+| test9 | v1.2: 13 new conditions, heart (ACSM) clearance, symptom locks, T1D, ME/CFS pacing, lab units, migrations. Uses real pass/fail assertions |

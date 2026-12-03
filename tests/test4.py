@@ -1,3 +1,4 @@
+import os
 import asyncio,sys,json
 from playwright.async_api import async_playwright
 SEED="""(()=>{const D=864e5,dk=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -15,7 +16,7 @@ async def main(path):
     st=lambda: pg.evaluate("JSON.parse(localStorage.getItem('canon-fitness-pro-v2'))")
     await c('[data-act=nav][data-id=fuel]'); await c('[data-act=nSetup]')
     await c('[data-act=nsSet][data-id="screen:no"]')
-    await pg.screenshot(path='/home/claude/cfp/n1.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/n1.png',full_page=True)
     await c('[data-act=nsSave]')
     s=await st(); print('setup', s['nutr']['exp'], s['nutr']['targets'])
     await c('[data-act=nQuick]'); await pg.fill('#qN','Chicken bowl'); await pg.fill('#qK','650'); await pg.fill('#qP','55'); await pg.check('#qS'); await c('[data-act=qGo]')
@@ -25,9 +26,9 @@ async def main(path):
     # force check-in due
     await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('canon-fitness-pro-v2'));s.nutr.lastCheck='2020-01-01';localStorage.setItem('canon-fitness-pro-v2',JSON.stringify(s))})()"); await pg.reload()
     await c('[data-act=nav][data-id=fuel]')
-    await pg.screenshot(path='/home/claude/cfp/n2.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/n2.png',full_page=True)
     await c('[data-act=nCheck]')
-    await pg.screenshot(path='/home/claude/cfp/n3.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/n3.png',full_page=True)
     await c('[data-act=nApply]')
     s=await st(); print('after check', s['nutr']['exp'], s['nutr']['targets'])
     await c('[data-act=nCopy]')
@@ -39,7 +40,7 @@ async def main(path):
     await c('[data-act=nav][data-id=fuel]'); await c('[data-act=nSetup]'); await c('[data-act=nsSet][data-id="screen:yes"]')
     print('helpline shown', await pg.locator('text=866-662-1235').count())
     await c('[data-act=nsSave]'); s=await st(); print('preg targets', s['nutr']['targets'], 'noNumbers', s['nutr']['noNumbers'])
-    await pg.screenshot(path='/home/claude/cfp/n4.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/n4.png',full_page=True)
     print('calories hidden', await pg.locator('text=Calories').count()==0)
     print('scrollWidth', await pg.evaluate("document.documentElement.scrollWidth"))
     print('ERRORS',errs)

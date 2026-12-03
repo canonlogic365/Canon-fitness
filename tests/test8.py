@@ -1,3 +1,4 @@
+import os
 import asyncio,sys
 from playwright.async_api import async_playwright
 K='canon-fitness-pro-v2'
@@ -5,7 +6,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page(viewport={'width':375,'height':740});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'fonts.g' not in m.text and errs.append(m.text))
-    await pg.goto('file://'+sys.argv[1]);c=lambda s:pg.locator(s).first.click()
+    await pg.goto('file://'+os.path.abspath(sys.argv[1]));c=lambda s:pg.locator(s).first.click()
     G=lambda: pg.evaluate(f"JSON.parse(localStorage.getItem('{K}'))")
     async def put(js):
       await pg.evaluate("(js)=>{const S=JSON.parse(localStorage.getItem('%s'));(new Function('S',js))(S);localStorage.setItem('%s',JSON.stringify(S))}"%(K,K),js);await pg.reload();await pg.wait_for_timeout(250)
@@ -25,7 +26,7 @@ async def main():
     await put("S.intake.age=58;S.intake.sex='m';S.intake.ft=5;S.intake.inch=10;S.intake.wt=230;S.intake.active=true;S.intake.symptoms=false;S.intake.heart=false;S.intake.t2d=true;S.intake.days=5")
     print('alert',await pg.locator('.alert b').all_inner_texts())
     await c('[data-act=explainSeen]');t=await pg.locator('#modal').inner_text();print('explain:',t.replace('\n',' | ')[:1100])
-    await c('#modal details summary');await pg.screenshot(path='/home/claude/cfp/v11_explain.png',full_page=True)
+    await c('#modal details summary');await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/v11_explain.png',full_page=True)
     await c('[data-act=docCopy]');await pg.wait_for_timeout(200);print('doc sheet',await pg.locator('#modal textarea').count(),'toast',await pg.locator('.toast').count())
     if await pg.locator('#modal textarea').count(): print((await pg.locator('#modal textarea').input_value())[:500])
     # clearance reset when answers change

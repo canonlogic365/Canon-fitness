@@ -1,3 +1,4 @@
+import os
 import asyncio,sys,json
 from playwright.async_api import async_playwright
 K='canon-fitness-pro-v2'
@@ -5,7 +6,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch();pg=await b.new_page(viewport={'width':375,'height':740});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'fonts.g' not in m.text and errs.append(m.text))
-    await pg.goto('file://'+sys.argv[1]);c=lambda s:pg.locator(s).first.click()
+    await pg.goto('file://'+os.path.abspath(sys.argv[1]));c=lambda s:pg.locator(s).first.click()
     G=lambda: pg.evaluate(f"JSON.parse(localStorage.getItem('{K}'))")
     async def put(js):
       await pg.evaluate("(js)=>{const S=JSON.parse(localStorage.getItem('%s'));(new Function('S',js))(S);localStorage.setItem('%s',JSON.stringify(S))}"%(K,K),js);await pg.reload();await pg.wait_for_timeout(250)
@@ -20,7 +21,8 @@ async def main():
     print('kidney protein target',(await G())['nutr']['targets']['p'])
     # 3 clearance: kidney+not active => clear? test with cleared false
     await put("S.cleared=false;S.intake.active=false")
-    await c('[data-act=nav][data-id=train]');await c('[data-act=blank]');print('gate:',await pg.locator('#modal h2').inner_text());await c('#modal [data-act=close]')
+    await c('[data-act=nav][data-id=train]');await c('[data-act=blank]')
+    print('gate:',await pg.locator('#modal h2').inner_text());await c('#modal [data-act=close]')
     await c('[data-act=nav][data-id=more]');await c('[data-act=cleared]');print('confirm:',await pg.locator('#modal h2').inner_text());await c('[data-act=ok]');print('cleared',(await G())['cleared'])
     # 4 hybrid plan built for 5 days
     await put("S.intake.active=true");await c('[data-act=nav][data-id=more]');await c('#main [data-act=intake]')
@@ -44,17 +46,18 @@ async def main():
     st=await G();print('equip swapped',[(e['name'],len(e['sets'])) for e in st['draft']['exercises']]);print('notes',st['draft']['notes2'])
     await c('.livebar [data-act=finish]');await c('[data-act=discard]');await c('[data-act=ok]')
     # 7 not today
-    await put("S.profile.equip='full'");await c('[data-act=nav][data-id=home]');await c('[data-act=notToday]');await pg.screenshot(path='/home/claude/cfp/v10_nottoday.png');await c('[data-act=snooze]')
-    print('snoozed card:',await pg.locator('.nextup h1').inner_text());await pg.screenshot(path='/home/claude/cfp/v10_home.png',full_page=True)
+    await put("S.profile.equip='full'");await c('[data-act=nav][data-id=home]');await c('[data-act=notToday]');await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/v10_nottoday.png');await c('[data-act=snooze]')
+    print('snoozed card:',await pg.locator('.nextup h1').inner_text());await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/v10_home.png',full_page=True)
     # 8 cues
-    await c('[data-act=nav][data-id=train]');await c('[data-act=blank]')
+    await c('[data-act=nav][data-id=train]');await c('[data-act=blank]');await pg.wait_for_timeout(150)
+    if await pg.locator('[data-act=rdGo]').count(): await c('[data-act=rdE][data-id="3"]');await c('[data-act=rdGo]')
     await put("S.draft.exercises=[{name:'Romanian deadlift',convention:'total',target:'8–12',sets:[{load:'',reps:'',rir:'',done:false}]}]")
     await c('[data-act=nav][data-id=train]');await c('[data-act=cues]');print('cues:',(await pg.locator('#modal').inner_text()).replace('\n',' | ')[:260]);print('yt href',await pg.locator('#modal a').get_attribute('href'))
-    await pg.screenshot(path='/home/claude/cfp/v10_cues.png');await c('#modal [data-act=close]');await c('.livebar [data-act=finish]');await c('[data-act=discard]');await c('[data-act=ok]')
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/v10_cues.png');await c('#modal [data-act=close]');await c('.livebar [data-act=finish]');await c('[data-act=discard]');await c('[data-act=ok]')
     # 9 records parse via paste
     await c('[data-act=nav][data-id=more]');await c('#main [data-act=records]');await c('#modal summary')
     await pg.fill('#recTxt','Patient seen for follow-up. Assessment: Essential hypertension. Type 2 diabetes mellitus. Meds: metoprolol 25 mg, glipizide 5 mg. BP 168/102. Hemoglobin A1c 7.4 %. eGFR 52 mL/min. Platelets 210 K/uL. Hemoglobin 13.1 g/dL. LDL 131 mg/dL')
-    await c('[data-act=recParse]');print('records:',(await pg.locator('#modal').inner_text()).replace('\n',' | ')[:700]);await pg.screenshot(path='/home/claude/cfp/v10_records.png',full_page=True)
+    await c('[data-act=recParse]');print('records:',(await pg.locator('#modal').inner_text()).replace('\n',' | ')[:700]);await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/v10_records.png',full_page=True)
     await c('[data-act=recApply]');st=await G();print('tab intake?',await pg.locator('.steps').count(),'labs',st.get('labs'))
     print('iq kidney/htn/t2d/betab/insulin',await pg.evaluate("[...document.querySelectorAll('.opt .on')].map(x=>x.textContent).join(',')"))
     print('scrollWidth',await pg.evaluate('document.documentElement.scrollWidth'));print('ERRORS',errs);await b.close()

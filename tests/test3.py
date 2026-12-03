@@ -1,3 +1,4 @@
+import os
 import asyncio,sys,json
 from playwright.async_api import async_playwright
 SEED="""
@@ -17,9 +18,9 @@ async def main(path):
     c=lambda sel:pg.locator(sel).first.click()
     st=lambda: pg.evaluate("JSON.parse(localStorage.getItem('canon-fitness-pro-v2'))")
     print('streak text', await pg.locator('.strip .stat').first.inner_text(), 'missedTwice card', await pg.locator('text=Pick it back up').count())
-    await pg.screenshot(path='/home/claude/cfp/h1.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/h1.png',full_page=True)
     await c('[data-act=habitSetup]')
-    await pg.screenshot(path='/home/claude/cfp/h2.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/h2.png',full_page=True)
     await pg.check('[data-hk=water]')
     print('flag >3', await pg.locator('#sheet .flag').count())
     await pg.uncheck('[data-hk=water]')
@@ -27,7 +28,7 @@ async def main(path):
     await c('[data-act=habitSave]')
     s=await st(); print('habits', [(h['key'],h['cue'],h['target']) for h in s['habits']])
     await c('[data-act=habitTog]')
-    await pg.screenshot(path='/home/claude/cfp/h3.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/h3.png',full_page=True)
     print('protein today', await pg.locator('.habit.on').count(), '(sleep+steps auto from check-in expected)')
     await c('[data-act=miniStart]'); await c('[data-act=rdE][data-id="4"]'); await c('[data-act=rdGo]')
     d=(await st())['draft']; print('mini', d['name'], [len(e['sets']) for e in d['exercises']])
@@ -41,11 +42,11 @@ async def main(path):
     await c('[data-act=rvB][data-id=Energy]')
     await pg.select_option('#rvH', index=1)
     await pg.fill('#rvCue','After I drop the kids off, I walk 20 min')
-    await pg.screenshot(path='/home/claude/cfp/h4.png',full_page=True)
+    await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/h4.png',full_page=True)
     await c('[data-act=reviewSave]')
     s=await st(); print('review', s['reviews'][-1]['score'], s['reviews'][-1]['blocker'], [h['cue'] for h in s['habits']])
     print('review card gone', await pg.locator('[data-act=review]').count()==0)
-    await c('[data-act=nav][data-id=progress]'); await pg.screenshot(path='/home/claude/cfp/h5.png',full_page=True)
+    await c('[data-act=nav][data-id=progress]'); await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/h5.png',full_page=True)
     await c('[data-act=nav][data-id=more]'); await pg.select_option('[data-set=planDays]','4')
     s=await st(); print('planDays', s['profile'].get('planDays'))
     print('scrollWidth', await pg.evaluate("document.documentElement.scrollWidth"))
