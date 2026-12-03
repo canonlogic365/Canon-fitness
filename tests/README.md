@@ -1,5 +1,5 @@
 # Tests
-11 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
+12 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
 
     pip install playwright && playwright install chromium
     bash tests/run_all.sh index.html
@@ -19,3 +19,4 @@ run_all.sh exits non-zero if any suite fails: a page error, a crash, or (test9) 
 | test9 | v1.2: 13 new conditions, heart (ACSM) clearance, symptom locks, T1D, ME/CFS pacing, lab units, migrations. Uses real pass/fail assertions |
 | test10 | v1.3: cardio coach (zones, condition picks, intervals, PAD rest), Apple Health clipboard import, exercise demo photos, silhouettes. Real assertions |
 | test11 | v1.4: GPS tracking (simulated movement), auto/manual laps, pause, accuracy filter, reload, splits, cardio PRs |
+| test12 | v1.4.1 acceptance tests for the GPT review: Health measurement dates, default cardio target, COPD prescribed O2 target, osteoporosis individualization, every demo image present |

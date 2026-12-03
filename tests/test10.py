@@ -18,7 +18,7 @@ async def main():
     # background silhouettes per tab
     bg=await pg.evaluate("getComputedStyle(document.body,'::before').backgroundImage.slice(0,30)");check('svg' in bg,'home has silhouette background')
     # Health import via clipboard
-    await pg.evaluate("navigator.clipboard.writeText('steps=8,432 weight=198.6 lb rhr=58')")
+    await pg.evaluate("navigator.clipboard.writeText('steps=8,432 weight=198.6 lb weightDate='+new Date().toISOString()+' rhr=58')")
     await c('[data-act=nav][data-id=more]');await c('#main [data-act=health]');t=await pg.locator('#modal').inner_text();check('Find Health Samples' in t,'Health setup steps shown')
     await c('[data-act=hkPaste]');await pg.wait_for_timeout(300);st=await G()
     k=await pg.evaluate("dkey(new Date())") if False else None

@@ -210,7 +210,7 @@ body[data-tab=recover]::before{background-image:url("data:image/svg+xml;utf8,<sv
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.celebrate i{display:none}button:active{transform:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.4 · GPS cardio</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.4.1 · safety fixes</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -355,9 +355,9 @@ function rules(){const i=srcI()||{},p=profiles(),r={rirFloor:1,jumpU:.025,jumpL:
  if(p.includes('heart')){tighten('rirFloor',3,mx);tighten('repMin',10,mx);r.start=r.start||'10–15';tighten('jumpU',.02,mn);tighten('jumpL',.025,mn);r.checks.add('cardiac');r.cues.add('Breathe out on the effort. No breath-holding.');r.notes.push('Effort target: "somewhat hard" (about 11–14 on the 6–20 effort scale). Ask your doctor about cardiac rehab.')}
  if(p.includes('stroke')){tighten('rirFloor',2,mx);tighten('repMin',8,mx);r.checks.add('stroke');r.notes.push('Balance or coordination work 2–3 days a week. Machines and supported moves first.')}
  if(p.includes('pad'))r.notes.push('Walking plan, 3+ days a week: walk until leg pain is moderate, rest until it fades, repeat. Build toward 30–45 minutes.');
- if(p.includes('copd')){tighten('rirFloor',2,mx);r.start=r.start||'10–15';r.checks.add('breath');r.notes.push('Rest as long as you need between sets. Breathe out on the effort (pursed lips helps). If you use oxygen, keep it above 88%.')}
+ if(p.includes('copd')){tighten('rirFloor',2,mx);r.start=r.start||'10–15';r.checks.add('breath');r.notes.push('Rest as long as you need between sets. Breathe out on the effort (pursed lips helps). If you use oxygen, follow your care team\u2019s settings and target. The app never changes them.')}
  if(p.includes('asthma')){r.checks.add('breath');r.notes.push('Warm up 10–15 minutes, building to a few short hard bursts. That warm-up reduces exercise-triggered asthma. Keep your rescue inhaler close.')}
- if(p.includes('osteo')){r.banned.add('flexion');if(i.vfx){r.banned.add('spinal');r.notes.push('After a spine fracture: impact only up to brisk-walking level.')}else r.notes.push('Add impact most days: heel drops or small jumps, if there are no fractures.');r.notes.push('Spine-extension work for posture; hinge at the hips to bend.')}
+ if(p.includes('osteo')){r.banned.add('flexion');if(i.osteoPT)r.notes.push('Your doctor or physio has given you limits. Their limits override anything this app suggests.');if(i.vfx){r.banned.add('spinal');tighten('rirFloor',2,mx);tighten('jumpU',.0125,mn);tighten('jumpL',.025,mn);r.notes.push('After a spine fracture or several fractures: impact only up to brisk-walking level, no loaded twisting or rounding, smaller weight jumps. Ask for a physio-guided plan (Strong, Steady and Straight 2022).')}else r.notes.push('Add impact most days: heel drops or small jumps, if there are no fractures.');r.notes.push('Spine-extension work for posture; hinge at the hips to bend.')}
  if(p.includes('ra')){r.painTrack=true;r.checks.add('flare');r.notes.push('Train the joints that feel good; go easy on swollen, flaring joints.')}
  if(p.includes('fibro')){tighten('rirFloor',3,mx);tighten('jumpU',.0125,mn);tighten('jumpL',.025,mn);r.start='12–15';r.encourage=true;r.checks.add('flare');r.painTrack=true;r.notes.push('Start low, go slow. Some soreness is normal at first; it settles as you adapt.')}
  if(p.includes('ms')){tighten('rirFloor',2,mx);r.start=r.start||'8–15';r.checks.add('flare');r.notes.push('Heat can bring on symptoms: keep the room cool, use a fan and cold water, rest 1–2 minutes between sets.')}
@@ -433,7 +433,7 @@ function intakeView(){const i=iq,step=istep;const yn=(k,label)=>`<label>${label}
   ${ck('falls','A fall in the past year')}
   <label>Joint pain</label><div class="opt">${['knee','hip','back','shoulder'].map(j=>btn(j[0].toUpperCase()+j.slice(1),'iqTog',j,i[j]?'on':'')).join('')}</div>
   ${ck('betab','Take a beta-blocker')}
-  <details ${COND_KEYS.some(k=>i[k])?'open':''}><summary><b>More conditions</b> <small>(${COND_KEYS.filter(k=>i[k]).length} picked)</small></summary>${COND_GROUPS.map(([g,list])=>`<label style="margin-top:10px">${g}</label><div class="opt" style="flex-wrap:wrap">${list.filter(([k])=>k!=='meno'||i.sex!=='m').map(([k,l])=>btn(l,'iqTog',k,i[k]?'on':'')).join('')}</div>`).join('')}${i.osteo?`<label class="checkline"><input type="checkbox" data-iqc="vfx" ${i.vfx?'checked':''}> I've had a spine (vertebral) fracture or several low-trauma fractures</label>`:''}</details>`,
+  <details ${COND_KEYS.some(k=>i[k])?'open':''}><summary><b>More conditions</b> <small>(${COND_KEYS.filter(k=>i[k]).length} picked)</small></summary>${COND_GROUPS.map(([g,list])=>`<label style="margin-top:10px">${g}</label><div class="opt" style="flex-wrap:wrap">${list.filter(([k])=>k!=='meno'||i.sex!=='m').map(([k,l])=>btn(l,'iqTog',k,i[k]?'on':'')).join('')}</div>`).join('')}${i.copd?`<label style="margin-top:8px">Oxygen target from your care team (%)<input data-iq="spo2Target" inputmode="numeric" placeholder="Leave blank to use 88" value="${esc(i.spo2Target??'')}"></label>`:''}${i.osteo?`<label class="checkline"><input type="checkbox" data-iqc="vfx" ${i.vfx?'checked':''}> I've had a spine (vertebral) fracture or several low-trauma fractures</label><label class="checkline"><input type="checkbox" data-iqc="osteoPT" ${i.osteoPT?'checked':''}> A doctor or physio gave me specific exercise limits</label>`:''}</details>`,
  ()=>{const c=clearance(i),pr=profiles(),r=rules();return `<h2>Your plan setup</h2>
   <div class="${c==='clear'?'lock':c==='light'?'flag':'hint'}"><b>${CLR[c][0]}</b><br>${CLR[c][1]}</div>
   <div><small>Active profiles</small><div class="chipset" style="margin-top:6px">${pr.map(x=>`<span class="tag">${esc(PROFILE_NAMES[x])}</span>`).join('')}</div></div>
@@ -477,7 +477,7 @@ function readinessVerdict(){const i=S.intake||{};if(rd.energy==null)return{err:'
  if(rd.fast)return{lock:'These can be stroke warning signs. Call 911 now. Do not drive yourself.'};
  if(rd.chest)return{lock:'No training today. If it is happening now or feels severe, call 911. Otherwise call your doctor before your next workout.'};
  if(rd.warn)return{lock:'Stop and call your obstetric team. Warning signs mean no training today.'};
- if(rd.spo2&&+rd.spo2<88)return{lock:`Oxygen at ${rd.spo2}% is below 88%. Rest, use your oxygen plan, and only train once it stays above 88%.`};
+ const o2t=+(S.intake||{}).spo2Target||88;if(rd.spo2&&+rd.spo2<o2t)return{lock:`Oxygen at ${rd.spo2}% is below ${o2t}%${(S.intake||{}).spo2Target?', the target your care team gave you':''}. Rest and follow your care team\u2019s oxygen plan. Do not change your oxygen settings on your own. Train only once you are back at target.`};
  const pr=profiles(),li=(S.labs&&S.labs.items)||{},recent=(x,d)=>x&&x.date&&Date.parse(x.date)&&(Date.now()-Date.parse(x.date))/864e5<=d;
  if(li.platelets&&+li.platelets.v<50&&recent(li.platelets,14))return{lock:`Your saved platelet count (${li.platelets.v}k on ${li.platelets.date}) is under 50k. No lifting until your care team clears it; a gentle walk still counts.`};
  if(pr.includes('mecfs')&&rd.energy<=2)return{lock:'Low-energy day: rest is the plan today. Pacing protects you from a crash. Gentle stretching only if it feels good.'};
@@ -883,7 +883,7 @@ const KB={
   res:'Screening (ACSM 2015): people with known heart disease who already exercise and have no symptoms can keep going at moderate effort, with medical clearance before vigorous work. Cardiac rehab is standard care and includes strength training, typically starting at 10–15 reps around "somewhat hard" (RPE 11–13) and building up.',
   pro:'Most trainers ask for written clearance and specific limits from the cardiologist, even for active clients.',
   diff:'Coaches are stricter than the screening rules for active, symptom-free people. The app follows the screening rules but asks every session about symptoms.',ask:['Am I cleared for strength training, and at what effort?','Should I do cardiac rehab first?','Any heart rate or symptom limits?']},
- copd:{t:'COPD',does:['Strength 2+ days a week, 10–15 reps, with long rests','Breathing check every session; an optional oxygen reading under 88% means no training','Pursed-lip breathing on the effort'],
+ copd:{t:'COPD',does:['Strength 2+ days a week, 10–15 reps, with long rests','Breathing check every session; an oxygen reading under your target (88% unless your care team set a different one) means no training','Pursed-lip breathing on the effort','Never tells you to change oxygen settings: that is your care team\u2019s call'],
   res:'Pulmonary rehab (endurance plus strength training) improves breathlessness and quality of life with top-grade evidence (ACCP/AACVPR). During exercise, oxygen saturation is usually kept above 88%.',
   pro:'Trainers break work into short intervals with plenty of rest, and use breathlessness rather than heart rate to judge effort.',diff:'They mostly agree. Formal pulmonary rehab is the gold standard; ask for a referral.',ask:['Do I need oxygen during exercise?','Should I use my inhaler before workouts?','Can you refer me to pulmonary rehab?']},
  asthma:{t:'Asthma',does:['10–15 minute warm-up that builds to a few short hard bursts','Breathing check every session','Lighter session on bad breathing days'],
@@ -897,7 +897,7 @@ const KB={
   pro:'Trainers work around the weaker side with single-arm and single-leg work and plenty of balance practice.',diff:'They agree. Spasticity and balance limits are individual, so a physical therapist plan comes first.',ask:['Any limits on blood pressure or effort for me?','Should I work with a physical therapist first?']},
  osteo:{t:'Osteoporosis',does:['Progressive strength training 2–3 days a week','Impact most days (heel drops, small jumps) unless you have had fractures','No crunches or loaded spine rounding; hinge at the hips','Spine-extension work for posture'],
   res:'The UK consensus (Strong, Steady and Straight 2022) recommends resistance and impact exercise for bone, strength and balance to prevent falls, and spine-extension work. It advises avoiding heavy spinal flexion. After a spine fracture, impact should stay at brisk-walking level.',
-  pro:'Many trainers avoid lifting anything heavy with osteoporosis. The consensus says that is too cautious: good technique first, then progress.',diff:'Research pushes heavier and more impact than most coaches allow. The app follows the consensus but removes rounding moves.',ask:['Have I had any spine fractures?','What is my fracture risk score?']},
+  pro:'Many trainers avoid lifting anything heavy with osteoporosis. The consensus says that is too cautious: good technique first, then progress.',diff:'Research pushes heavier and more impact than most coaches allow. The app follows the consensus but removes rounding moves.',ask:['Have I had any spine fractures?','What is my fracture risk score?','Which movements and impact levels are safe for me specifically?','Can you refer me to a physio for an individual plan?']},
  ra:{t:'Inflammatory arthritis',does:['Normal strength and cardio, following the general guidelines','Flare check: lighter session on flare days','Pain traffic light on joints'],
   res:'The 2018 EULAR recommendations say the general activity guidelines (cardio, strength, flexibility, balance) apply to people with inflammatory arthritis and hip or knee osteoarthritis, and that activity is safe and helps.',
   pro:'Coaches train around hot, swollen joints and push the good ones.',diff:'They agree. On flare days, back off.',ask:['Which joints are currently active?','Any joint damage that limits loading?']},
@@ -940,7 +940,7 @@ function labInsights(){const it=(S.labs&&S.labs.items)||{},o=[];const age=d=>{co
  if(it.glucose){const v=+it.glucose.v;add('glucose','Glucose',v>250?'watch':'ok',v>250?'High. Check ketones before training.':'Recorded.','Optional pre-workout check if you have diabetes.')}
  if(it.ldl)add('ldl','LDL',+it.ldl.v>=160?'watch':'ok',+it.ldl.v>=160?'High.':'Recorded.','No training change. Regular cardio and lifting both help lipids.');
  return o}
-function suggestPlan(){const i=S.intake;if(!i)return null;const pr=profiles(),c=clearance(i),d=+i.days||3,home=i.where==='home';let prog,days=d,why=[],cardio=0;
+function suggestPlan(){const i=S.intake;if(!i)return null;const pr=profiles(),c=clearance(i),d=+i.days||3,home=i.where==='home';let prog,days=d,why=[],cardio=150;
  const cap=(n,r)=>{if(days>n){days=n;why.push(r)}};
  if(pr.includes('preg')){cap(3,'Pregnancy: 3 lighter days plus walking.');cardio=150}
  if(pr.includes('cancer')&&i.cancerPhase==='treatment'){cap(2,'During treatment: 2 strength days, plus cardio 3 days, is the researched dose.');cardio=Math.max(cardio,90)}
@@ -979,7 +979,7 @@ function doctorSummary(){const i=S.intake||{},pr=profiles(),labs=labInsights(),r
 /* ---------- v1.3: cardio coach (research-based zones + condition reasoning) ---------- */
 const walkMET=(mph,grade)=>{const S_=mph*26.8,g=(+grade||0)/100;return +((3.5+0.1*S_+1.8*S_*g)/3.5).toFixed(1)};
 const CT={incline:{n:'Incline walk',m:null,joint:1,wb:1},walk:{n:'Walk',m:[3.8,4.8],joint:1,wb:1},elliptical:{n:'Elliptical',m:[5.0,9.0],joint:1},bike:{n:'Bike',m:[5.0,6.8],joint:1},rower:{n:'Rower',m:[5.0,7.3],joint:1},stairs:{n:'Stair climber',m:[9.3,9.3],wb:1},run:{n:'Run / jog',m:[7.5,9.3],wb:1,impact:1},swim:{n:'Swim',m:[5.8,5.8],joint:1}};
-function cardioAdvice(){const pr=profiles(),i=S.intake||{},sp=S.intake?suggestPlan():null;const a={vig:true,hr:true,tag:{},notes:[],intervals:null,week:sp&&sp.cardio!=null?sp.cardio:150,min:30};
+function cardioAdvice(){const pr=profiles(),i=S.intake||{},sp=S.intake?suggestPlan():null;const a={vig:true,hr:true,tag:{},notes:[],intervals:null,week:sp?sp.cardio:150,min:30};
  const T=(k,v,why)=>{const o=a.tag[k];if(o&&o.v==='cau')return;if(v==='cau'||!o)a.tag[k]={v,why}};
  if(i.betab||pr.includes('heart')||pr.includes('preg')){a.hr=false}
  ['heart','preg','stroke','copd','fibro','ms','mecfs'].forEach(k=>{if(pr.includes(k))a.vig=false});if(pr.includes('cancer')&&i.cancerPhase==='treatment')a.vig=false;
@@ -987,7 +987,7 @@ function cardioAdvice(){const pr=profiles(),i=S.intake||{},sp=S.intake?suggestPl
  if(pr.includes('knee'))T('stairs','cau','Hard on painful knees');if(pr.includes('back'))['walk','elliptical','swim'].forEach(k=>T(k,'rec','Back-friendly'));
  if(pr.includes('osteo')){if(i.vfx){T('run','cau','Keep impact to brisk-walking level');T('stairs','cau','Keep impact low after spine fracture');T('walk','rec','Safe weight-bearing')}else{['walk','incline','stairs'].forEach(k=>T(k,'rec','Weight-bearing helps bone'))}a.notes.push('Bike and swim are fine for fitness but do not load bone, so mix in walking.')}
  if(pr.includes('pad')){['incline','walk'].forEach(k=>T(k,'rec','Walking is the treatment for PAD'));a.intervals='pad';a.min=40;a.notes.push('PAD: walk until leg pain is moderate, rest until it fades, repeat. Tap "Leg pain, resting" when you stop.')}
- if(pr.includes('copd')){['bike','walk'].forEach(k=>T(k,'rec','Easier to pace your breathing'));a.intervals=a.intervals||'copd';a.notes.push('COPD: short work bouts with rests are fine. Pursed-lip breathing; keep oxygen above 88% if you use it.')}
+ if(pr.includes('copd')){['bike','walk'].forEach(k=>T(k,'rec','Easier to pace your breathing'));a.intervals=a.intervals||'copd';a.notes.push('COPD: short work bouts with rests are fine. Pursed-lip breathing. Follow your prescribed oxygen plan.')}
  if(pr.includes('asthma')){T('swim','rec','Warm, humid air is easier on asthma');a.notes.push('Asthma: warm up 10–15 minutes with a few short hard bursts. Cold, dry air makes it worse.')}
  if(pr.includes('ms')){['bike','swim'].forEach(k=>T(k,'rec','Easier to stay cool'));a.notes.push('MS: cool room, fan and cold water. Heat-related symptoms usually pass when you cool down.')}
  if(pr.includes('pd')){['bike','walk'].forEach(k=>T(k,'rec','Rhythmic, big movements'));a.notes.push('Parkinson’s: exercise in your "on" time. Use rails if balance is shaky.')}
@@ -1000,7 +1000,7 @@ function cardioAdvice(){const pr=profiles(),i=S.intake||{},sp=S.intake?suggestPl
  if(pr.includes('obese'))a.notes.push('Weight loss: total weekly minutes matter most. Build toward 250+.');
  if(pr.includes('mecfs')){a.vig=false;a.week=0;a.min=10;Object.keys(CT).forEach(k=>T(k,k==='walk'?'ok':'cau','Pacing first'));a.notes.unshift('ME/CFS or long COVID: no cardio target. Gentle movement only if it does not bring on symptoms, and stop early.')}
  const weekDays=pr.includes('htn')?5:3;if(a.week&&!pr.includes('pad'))a.min=Math.max(15,Math.min(45,Math.round(a.week/weekDays/5)*5));return a}
-function hrZones(){const i=S.intake||{},age=+i.age;if(!age)return null;const mx=Math.round(208-0.7*age),r=+S.profile.rhr||+S.hk.rhr||0;
+function hrZones(){const i=S.intake||{},age=+i.age;if(!age)return null;const hkFresh=S.hk.rhr&&(!S.hk.rhrDate||Date.now()-S.hk.rhrDate<14*864e5),mx=Math.round(208-0.7*age),r=+S.profile.rhr||(hkFresh?+S.hk.rhr:0);
  const z=(a,b)=>r?[Math.round(r+a*(mx-r)),Math.round(r+b*(mx-r))]:[Math.round(mx*(a<.4?.64:a<.6?.64:.77)),Math.round(mx*(b<.6?.76:.93))];
  return{mx,r,mod:r?z(.40,.59):[Math.round(mx*.64),Math.round(mx*.76)],vig:r?z(.60,.89):[Math.round(mx*.77),Math.round(mx*.93)],how:r?`Heart-rate reserve method: resting ${r} bpm, est. max ${mx} (208 − 0.7 × age)`:`% of est. max ${mx} bpm (208 − 0.7 × age). Add your resting heart rate for a more personal range.`}}
 const cardioWeek=()=>{const ws=weekStart();return S.cardio.filter(x=>new Date(x.end)>=ws).reduce((a,x)=>a+(+x.min||0),0)};
@@ -1096,11 +1096,14 @@ function cardioPRs(e){if(!e.dist||!['run','walk'].includes(e.type))return[];S.cp
 /* ---------- v1.3: Apple Health import (Shortcut → clipboard → app) ---------- */
 function parseHealth(t){t=String(t||'');let o={};try{const j=JSON.parse(t);if(j&&typeof j==='object')o=j}catch(e){}
  const g=(re)=>{const m=t.match(re);return m?m[1].replace(/,/g,''):null};
+ const dt=k=>{const m=t.match(new RegExp(k+'\\s*[=:]\\s*([^\\n]*?)(?=\\s+[a-z]+\\s*[=:]|$)','i'));const v=o[k]??(m?m[1]:null);if(!v)return null;const x=Date.parse(String(v).replace(/ at /i,' ').replace(/\u202f/g,' '));return isNaN(x)?null:x};
  const steps=o.steps??g(/steps?\s*[=:]\s*([\d,]+(?:\.\d+)?)/i),w=o.weight??g(/weight\s*[=:]\s*([\d.]+)/i),rhr=o.rhr??g(/(?:rhr|resting(?:\s*heart\s*rate)?)\s*[=:]\s*([\d.]+)/i),sl=o.sleep??g(/sleep\s*[=:]\s*([\d.]+)/i),ex=o.exercise??g(/(?:exercise|active)\s*(?:min(?:utes)?)?\s*[=:]\s*([\d.]+)/i);
  const kg=/weight\s*[=:]\s*[\d.]+\s*kg/i.test(t)||o.weightUnit==='kg';const r={};
- if(steps!=null&&+steps>=0&&+steps<200000)r.steps=Math.round(+steps);if(w!=null&&+w>40){r.weight=+(kg?(+w*2.2046):+w).toFixed(1)}if(rhr!=null&&+rhr>25&&+rhr<130)r.rhr=Math.round(+rhr);if(sl!=null&&+sl>0&&+sl<16)r.sleep=+(+sl>16?+sl/60:+sl).toFixed(1);if(ex!=null&&+ex>=0&&+ex<1000)r.exercise=Math.round(+ex);return r}
-function applyHealth(r){const k=dkey(new Date()),got=[];if(r.steps!=null){S.hk.steps[k]=r.steps;got.push(r.steps.toLocaleString()+' steps')}if(r.weight){S.weights[k]=r.weight;got.push(r.weight+' lb')}if(r.rhr){S.hk.rhr=r.rhr;got.push('resting HR '+r.rhr)}if(r.sleep){S.hk.sleep[k]=r.sleep;got.push(r.sleep+' h sleep')}if(r.exercise!=null){S.hk.ex=S.hk.ex||{};S.hk.ex[k]=r.exercise;got.push(r.exercise+' exercise min')}
- if(got.length){S.hk.last=new Date().toISOString();save();render()}return got}
+ if(steps!=null&&+steps>=0&&+steps<200000)r.steps=Math.round(+steps);if(w!=null&&+w>40){r.weight=+(kg?(+w*2.2046):+w).toFixed(1)}if(rhr!=null&&+rhr>25&&+rhr<130)r.rhr=Math.round(+rhr);if(sl!=null&&+sl>0&&+sl<16)r.sleep=+(+sl>16?+sl/60:+sl).toFixed(1);if(ex!=null&&+ex>=0&&+ex<1000)r.exercise=Math.round(+ex);r.weightDate=dt('weightDate');r.rhrDate=dt('rhrDate');return r}
+function applyHealth(r){const k=dkey(new Date()),got=[],skip=[],now=Date.now();if(r.steps!=null){S.hk.steps[k]=r.steps;got.push(r.steps.toLocaleString()+' steps')}
+ if(r.weight){if(r.weightDate&&r.weightDate<=now+864e5){const wk=dkey(new Date(r.weightDate));S.weights[wk]=r.weight;got.push(r.weight+' lb'+(wk!==k?' (from '+fmtDate(new Date(r.weightDate).toISOString())+')':''))}else skip.push('weight (no measurement date sent; update your Shortcut)')}
+ if(r.rhr){if(r.rhrDate&&now-r.rhrDate>14*864e5){skip.push('resting HR (older than 14 days)')}else{S.hk.rhr=r.rhr;S.hk.rhrDate=r.rhrDate||null;got.push('resting HR '+r.rhr+(r.rhrDate?'':' (date unknown)'))}}if(r.sleep){S.hk.sleep[k]=r.sleep;got.push(r.sleep+' h sleep')}if(r.exercise!=null){S.hk.ex=S.hk.ex||{};S.hk.ex[k]=r.exercise;got.push(r.exercise+' exercise min')}
+ if(got.length){S.hk.last=new Date().toISOString();save();render()}if(skip.length)setTimeout(()=>toast('Skipped: '+skip.join(', ')),1800);return got}
 const stepsFor=k=>{const c=S.checkins.find(x=>dkey(x.time)===k);return (c&&+c.steps)||S.hk.steps[k]||0};
 function healthSheet(paste){const k=dkey(new Date()),last=S.hk.last;
  sheet('Apple Health sync',`<div class="stack">
@@ -1114,7 +1117,7 @@ function healthSheet(paste){const k=dkey(new Date()),last=S.hk.last;
  <li>Add <b>Find Health Samples</b>: Type <b>Steps</b>, Start Date <b>is today</b>. Then add <b>Calculate Statistics</b> → <b>Sum</b>.</li>
  <li>Add <b>Find Health Samples</b>: Type <b>Weight</b>, sort by <b>Start Date, Latest First</b>, Limit <b>1</b>.</li>
  <li>Add <b>Find Health Samples</b>: Type <b>Resting Heart Rate</b>, Latest First, Limit 1.</li>
- <li>Add a <b>Text</b> action and type: <code>steps=</code>[Sum] <code>weight=</code>[Weight sample] <code>rhr=</code>[Resting HR sample]</li>
+ <li>Add a <b>Text</b> action and type each item on its own line:<br><code>steps=</code>[Sum]<br><code>weight=</code>[Weight sample]<br><code>weightDate=</code>[Weight sample → <b>Start Date</b>]<br><code>rhr=</code>[Resting HR sample]<br><code>rhrDate=</code>[Resting HR sample → <b>Start Date</b>]<br><small>Tap the variable and choose Start Date. The dates stop an old weigh-in from being logged as today.</small></li>
  <li>Add <b>Copy to Clipboard</b>.</li>
  <li>Run it once and tap <b>Allow</b> when it asks for Health access.</li></ol>
  <p class="muted" style="font-size:15px"><b>Daily use:</b> run Canon Health (or say "Hey Siri, Canon Health"), open this app, tap <b>Paste from Apple Health</b>. Optional: Shortcuts → Automation → Time of Day to run it every evening.</p>
@@ -1521,7 +1524,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 
 /* ---------- update check ---------- */
-const APP_VER='v1.4';
+const APP_VER='v1.4.1';
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+\.\d+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
