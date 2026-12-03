@@ -43,7 +43,7 @@ async def main():
     await put(base+"S.intake.osteo=true;S.intake.vfx=true;S.intake.osteoPT=true")
     r=await pg.evaluate("(()=>{const r=rules();return{b:[...r.banned],ju:r.jumpU,n:r.notes.join(' ')}})()")
     check('spinal' in r['b'] and 'flexion' in r['b'] and r['ju']<=0.0125,'spine fracture: no loaded spine/rounding, smaller jumps')
-    check('override' in r['n'] and 'physio' in r['n'],'clinician limits take priority; physio plan advised')
+    check('follow their advice' in r['n'] and 'physio' in r['n'],'clinician limits take priority; physio plan advised')
     # D: every demo image exists in the repo
     import json,re;src=open(F,encoding='utf-8').read();m=re.search(r'const DEMO=(\{.*?\});\n',src,re.S);paths=[i for v in json.loads(m.group(1)).values() for i in v['i']]
     missing=[x for x in paths if not os.path.exists(os.path.join(root,'demos',x))]

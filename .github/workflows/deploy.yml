@@ -1,11 +1,10 @@
 name: test-then-deploy
-# Live site only updates if every test suite passes.
-# One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+# The ONLY path to the live site: push to main -> all test suites pass -> main is published to gh-pages.
+# (Nobody pushes to gh-pages directly anymore.)
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency: { group: deploy, cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,13 +14,11 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: bash tests/run_all.sh index.html
-  deploy:
+  publish:
     needs: test
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && cp -r index.html manifest.json sw.js icon-*.png demos README.md _site/
-      - uses: actions/upload-pages-artifact@v3
-      - id: d
-        uses: actions/deploy-pages@v4
+        with: { fetch-depth: 0 }
+      - run: git push origin HEAD:refs/heads/gh-pages --force

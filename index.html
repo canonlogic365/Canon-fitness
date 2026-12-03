@@ -210,7 +210,7 @@ body[data-tab=recover]::before{background-image:url("data:image/svg+xml;utf8,<sv
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.celebrate i{display:none}button:active{transform:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.4.2 · data fixes</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.4.3 · integrity fixes</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -245,7 +245,7 @@ const TAGS={
  prone:['Lying leg curl'],
  overhead:['Barbell overhead press','Seated dumbbell shoulder press','Machine shoulder press','Smith overhead press','Overhead cable extension','Dumbbell overhead extension','Neutral-grip dumbbell shoulder press'],
  flexion:['Cable crunch','Reverse crunch'],
- spinal:['Conventional deadlift','Barbell back squat','Front squat','Barbell row','T-bar row','Cable crunch','Back extension','Romanian deadlift']};
+ spinal:['Smith Romanian deadlift','Dumbbell Romanian deadlift','Trap bar deadlift','Smith machine squat','Goblet squat','Conventional deadlift','Barbell back squat','Front squat','Barbell row','T-bar row','Cable crunch','Back extension','Romanian deadlift']};
 const tagsOf=n=>Object.keys(TAGS).filter(k=>TAGS[k].includes(n));
 /* swap chains: research view and coaching view shown side by side */
 const CHAINS=[
@@ -311,7 +311,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}c
 /* ---------- helpers ---------- */
 S.cardio=S.cardio||[];S.hk=S.hk||{last:null,steps:{},sleep:{},rhr:null};S.hk.steps=S.hk.steps||{};S.hk.sleep=S.hk.sleep||{};
 (S.cardio||[]).forEach(e=>{if(e.u!=='m'){if(e.dist!=null&&e.gps===undefined)e.dist=Math.round(+e.dist*1609.344);e.u='m'}});
-if(S.cdraft){S.cdraft.lastPt=null}
+if(S.cdraft){S.cdraft.lastPt=null;S.cdraft.seg=(S.cdraft.seg||0)+1;S.cdraft.segCut=true}
 let tab=S.draft?'train':S.cdraft?'cardio':'home',toastT;
 setTimeout(()=>{if(S.cdraft&&S.cdraft.gps&&!S.cdraft.paused)gpsStart()},500);
 addEventListener('pagehide',()=>{if(S.cdraft)save()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S.cdraft)save()});
@@ -360,7 +360,7 @@ function rules(){const i=srcI()||{},p=profiles(),r={rirFloor:1,jumpU:.025,jumpL:
  if(p.includes('pad'))r.notes.push('Walking plan, 3+ days a week: walk until leg pain is moderate, rest until it fades, repeat. Build toward 30–45 minutes.');
  if(p.includes('copd')){tighten('rirFloor',2,mx);r.start=r.start||'10–15';r.checks.add('breath');r.notes.push('Rest as long as you need between sets. Breathe out on the effort (pursed lips helps). If you use oxygen, follow your care team\u2019s settings and target. The app never changes them.')}
  if(p.includes('asthma')){r.checks.add('breath');r.notes.push('Warm up 10–15 minutes, building to a few short hard bursts. That warm-up reduces exercise-triggered asthma. Keep your rescue inhaler close.')}
- if(p.includes('osteo')){r.banned.add('flexion');if(i.osteoPT)r.notes.push('Your doctor or physio has given you limits. Their limits override anything this app suggests.');if(i.vfx){r.banned.add('spinal');tighten('rirFloor',2,mx);tighten('jumpU',.0125,mn);tighten('jumpL',.025,mn);r.notes.push('After a spine fracture or several fractures: impact only up to brisk-walking level, no loaded twisting or rounding, smaller weight jumps. Ask for a physio-guided plan (Strong, Steady and Straight 2022).')}else r.notes.push('Add impact most days: heel drops or small jumps, if there are no fractures.');r.notes.push('Spine-extension work for posture; hinge at the hips to bend.')}
+ if(p.includes('osteo')){r.banned.add('flexion');if(i.osteoPT){if(i.oNoOverhead)r.banned.add('overhead');if(i.oNoSpine)r.banned.add('spinal');if(i.oNoFlex)r.banned.add('flexion');if(+i.oMaxLb)r.maxLb=+i.oMaxLb;const got=[i.oNoImpact&&'no impact',i.oNoOverhead&&'no overhead',i.oNoSpine&&'no loaded spine',i.oNoFlex&&'no loaded bending/twisting',+i.oMaxLb&&('max '+i.oMaxLb+' lb')].filter(Boolean);r.notes.push(got.length||i.oNote?`Your clinician\u2019s limits are applied: ${got.join(', ')}${i.oNote?(got.length?'; ':'')+'"'+i.oNote+'" (shown as a reminder; the app cannot check this one automatically)':''}.`:'You said a clinician gave you limits but none are entered yet. Add them in your health profile so the app can apply them. Until then, follow their advice over this app.')}if(i.vfx){r.banned.add('spinal');tighten('rirFloor',2,mx);tighten('jumpU',.0125,mn);tighten('jumpL',.025,mn);r.notes.push('After a spine fracture or several fractures: impact only up to brisk-walking level, no loaded twisting or rounding, smaller weight jumps. Ask for a physio-guided plan (Strong, Steady and Straight 2022).')}else r.notes.push('Add impact most days: heel drops or small jumps, if there are no fractures.');r.notes.push('Spine-extension work for posture; hinge at the hips to bend.')}
  if(p.includes('ra')){r.painTrack=true;r.checks.add('flare');r.notes.push('Train the joints that feel good; go easy on swollen, flaring joints.')}
  if(p.includes('fibro')){tighten('rirFloor',3,mx);tighten('jumpU',.0125,mn);tighten('jumpL',.025,mn);r.start='12–15';r.encourage=true;r.checks.add('flare');r.painTrack=true;r.notes.push('Start low, go slow. Some soreness is normal at first; it settles as you adapt.')}
  if(p.includes('ms')){tighten('rirFloor',2,mx);r.start=r.start||'8–15';r.checks.add('flare');r.notes.push('Heat can bring on symptoms: keep the room cool, use a fan and cold water, rest 1–2 minutes between sets.')}
@@ -436,7 +436,7 @@ function intakeView(){const i=iq,step=istep;const yn=(k,label)=>`<label>${label}
   ${ck('falls','A fall in the past year')}
   <label>Joint pain</label><div class="opt">${['knee','hip','back','shoulder'].map(j=>btn(j[0].toUpperCase()+j.slice(1),'iqTog',j,i[j]?'on':'')).join('')}</div>
   ${ck('betab','Take a beta-blocker')}
-  <details ${COND_KEYS.some(k=>i[k])?'open':''}><summary><b>More conditions</b> <small>(${COND_KEYS.filter(k=>i[k]).length} picked)</small></summary>${COND_GROUPS.map(([g,list])=>`<label style="margin-top:10px">${g}</label><div class="opt" style="flex-wrap:wrap">${list.filter(([k])=>k!=='meno'||i.sex!=='m').map(([k,l])=>btn(l,'iqTog',k,i[k]?'on':'')).join('')}</div>`).join('')}${i.copd?`<label style="margin-top:8px">Oxygen target from your care team (%)<input data-iq="spo2Target" inputmode="numeric" placeholder="Leave blank to use 88" value="${esc(i.spo2Target??'')}"></label>`:''}${i.osteo?`<label class="checkline"><input type="checkbox" data-iqc="vfx" ${i.vfx?'checked':''}> I've had a spine (vertebral) fracture or several low-trauma fractures</label><label class="checkline"><input type="checkbox" data-iqc="osteoPT" ${i.osteoPT?'checked':''}> A doctor or physio gave me specific exercise limits</label>`:''}</details>`,
+  <details ${COND_KEYS.some(k=>i[k])?'open':''}><summary><b>More conditions</b> <small>(${COND_KEYS.filter(k=>i[k]).length} picked)</small></summary>${COND_GROUPS.map(([g,list])=>`<label style="margin-top:10px">${g}</label><div class="opt" style="flex-wrap:wrap">${list.filter(([k])=>k!=='meno'||i.sex!=='m').map(([k,l])=>btn(l,'iqTog',k,i[k]?'on':'')).join('')}</div>`).join('')}${i.copd?`<label style="margin-top:8px">Oxygen target from your care team (%)<input data-iq="spo2Target" inputmode="numeric" placeholder="Leave blank to use 88" value="${esc(i.spo2Target??'')}"></label>`:''}${i.osteo?`<label class="checkline"><input type="checkbox" data-iqc="vfx" ${i.vfx?'checked':''}> I've had a spine (vertebral) fracture or several low-trauma fractures</label><label class="checkline"><input type="checkbox" data-iqc="osteoPT" ${i.osteoPT?'checked':''}> A doctor or physio gave me specific exercise limits</label>${i.osteoPT?`<div class="opt" style="flex-wrap:wrap">${[['oNoImpact','No impact or jumping'],['oNoOverhead','No overhead lifting'],['oNoSpine','No loaded spine (bar on back, deadlifts)'],['oNoFlex','No bending or twisting under load']].map(([k,l])=>btn(l,'iqTog',k,i[k]?'on':'')).join('')}</div><label>Heaviest weight they allow (lb, optional)<input data-iq="oMaxLb" inputmode="numeric" value="${esc(i.oMaxLb??'')}"></label><label>Anything else they said<input data-iq="oNote" value="${esc(i.oNote??'')}" placeholder="e.g. no lunges"></label>`:''}`:''}</details>`,
  ()=>{const c=clearance(i),pr=profiles(),r=rules();return `<h2>Your plan setup</h2>
   <div class="${c==='clear'?'lock':c==='light'?'flag':'hint'}"><b>${CLR[c][0]}</b><br>${CLR[c][1]}</div>
   <div><small>Active profiles</small><div class="chipset" style="margin-top:6px">${pr.map(x=>`<span class="tag">${esc(PROFILE_NAMES[x])}</span>`).join('')}</div></div>
@@ -480,7 +480,7 @@ function readinessVerdict(){const i=S.intake||{};if(rd.energy==null)return{err:'
  if(rd.fast)return{lock:'These can be stroke warning signs. Call 911 now. Do not drive yourself.'};
  if(rd.chest)return{lock:'No training today. If it is happening now or feels severe, call 911. Otherwise call your doctor before your next workout.'};
  if(rd.warn)return{lock:'Stop and call your obstetric team. Warning signs mean no training today.'};
- const o2t=+(S.intake||{}).spo2Target||88;if(rd.spo2&&+rd.spo2<o2t)return{lock:`Oxygen at ${rd.spo2}% is below ${o2t}%${(S.intake||{}).spo2Target?', the target your care team gave you':''}. Rest and follow your care team\u2019s oxygen plan. Do not change your oxygen settings on your own. Train only once you are back at target.`};
+ const o2v=+(S.intake||{}).spo2Target,o2t=o2v>=85&&o2v<=100?o2v:88;if(rd.spo2&&+rd.spo2<o2t)return{lock:`Oxygen at ${rd.spo2}% is below ${o2t}%${(S.intake||{}).spo2Target?', the target your care team gave you':''}. Rest and follow your care team\u2019s oxygen plan. Do not change your oxygen settings on your own. Train only once you are back at target.`};
  const pr=profiles(),li=(S.labs&&S.labs.items)||{},recent=(x,d)=>x&&x.date&&Date.parse(x.date)&&(Date.now()-Date.parse(x.date))/864e5<=d;
  if(li.platelets&&+li.platelets.v<50&&recent(li.platelets,14))return{lock:`Your saved platelet count (${li.platelets.v}k on ${li.platelets.date}) is under 50k. No lifting until your care team clears it; a gentle walk still counts.`};
  if(pr.includes('mecfs')&&rd.energy<=2)return{lock:'Low-energy day: rest is the plan today. Pacing protects you from a crash. Gentle stretching only if it feels good.'};
@@ -988,6 +988,7 @@ function cardioAdvice(){const pr=profiles(),i=S.intake||{},sp=S.intake?suggestPl
  ['heart','preg','stroke','copd','fibro','ms','mecfs'].forEach(k=>{if(pr.includes(k))a.vig=false});if(pr.includes('cancer')&&i.cancerPhase==='treatment')a.vig=false;
  if(['knee','hip','obese','ra','fibro'].some(k=>pr.includes(k))){['bike','elliptical','swim','incline'].forEach(k=>T(k,'rec','Easy on the joints'));T('run','cau','Higher joint impact')}
  if(pr.includes('knee'))T('stairs','cau','Hard on painful knees');if(pr.includes('back'))['walk','elliptical','swim'].forEach(k=>T(k,'rec','Back-friendly'));
+ if(pr.includes('osteo')&&i.osteoPT&&i.oNoImpact){T('run','cau','Your clinician said no impact');T('stairs','cau','Your clinician said no impact')}
  if(pr.includes('osteo')){if(i.vfx){T('run','cau','Keep impact to brisk-walking level');T('stairs','cau','Keep impact low after spine fracture');T('walk','rec','Safe weight-bearing')}else{['walk','incline','stairs'].forEach(k=>T(k,'rec','Weight-bearing helps bone'))}a.notes.push('Bike and swim are fine for fitness but do not load bone, so mix in walking.')}
  if(pr.includes('pad')){['incline','walk'].forEach(k=>T(k,'rec','Walking is the treatment for PAD'));a.intervals='pad';a.min=40;a.notes.push('PAD: walk until leg pain is moderate, rest until it fades, repeat. Tap "Leg pain, resting" when you stop.')}
  if(pr.includes('copd')){['bike','walk'].forEach(k=>T(k,'rec','Easier to pace your breathing'));a.intervals=a.intervals||'copd';a.notes.push('COPD: short work bouts with rests are fine. Pursed-lip breathing. Follow your prescribed oxygen plan.')}
@@ -1045,18 +1046,19 @@ const pace=(ms,m)=>{if(!m||m<25)return'--:--';const sp=ms/1000/(m/MI);if(sp>3600
 const miS=m=>(m/MI).toFixed(2);
 const mph=(ms,m)=>m>25&&ms>0?(m/MI/(ms/3600000)).toFixed(1):'--';
 const speedOrPace=(d,ms,m)=>d.type==='bike'?mph(ms,m):pace(ms,m);
-function curMph(d){const pts=d.pts,now=pts.length?pts[pts.length-1][2]:0;let i=pts.length-1,m=0;while(i>0&&now-pts[i-1][2]<=30000){m+=hav(pts[i-1],pts[i]);i--}const t=now-(pts[i]?pts[i][2]:now);return t>6000?mph(t,m):'--'}
-function curPace(d){const pts=d.pts,now=pts.length?pts[pts.length-1][2]:0;let i=pts.length-1,m=0;while(i>0&&now-pts[i-1][2]<=45000){m+=hav(pts[i-1],pts[i]);i--}const t=now-(pts[i]?pts[i][2]:now);return t>8000?pace(t,m):'--:--'}
+function curMph(d){const pts=d.pts,now=pts.length?pts[pts.length-1][2]:0;let i=pts.length-1,m=0;while(i>0&&!pts[i][3]&&now-pts[i-1][2]<=30000){m+=hav(pts[i-1],pts[i]);i--}const t=now-(pts[i]?pts[i][2]:now);return t>6000?mph(t,m):'--'}
+function curPace(d){const pts=d.pts,now=pts.length?pts[pts.length-1][2]:0;let i=pts.length-1,m=0;while(i>0&&!pts[i][3]&&now-pts[i-1][2]<=45000){m+=hav(pts[i-1],pts[i]);i--}const t=now-(pts[i]?pts[i][2]:now);return t>8000?pace(t,m):'--:--'}
 function say(t){const d=S.cdraft;if(!d||!d.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;speechSynthesis.speak(u)}catch(e){}}
 const spoken=ms=>{const s_=Math.round(ms/1000),m=Math.floor(s_/60),x=s_%60;return `${m} minute${m===1?'':'s'}${x?' '+x+' seconds':''}`};
-function addLap(d,auto){const ms=cElapsed(d),pv=d.laps[d.laps.length-1]||{ms:0,m:0},sp=ms-pv.ms,sm=d.dist-pv.m;d.laps.push({ms,m:d.dist,auto:!!auto});beep();buzz([80,40,80]);
+function addLap(d,auto){const ms=cElapsed(d),pv=d.laps[d.laps.length-1]||{ms:0,m:0},sp=ms-pv.ms,sm=d.dist-pv.m;d.laps.push({ms,m:d.dist,auto:!!auto,seg:d.seg||0,cut:!!d.segCut});d.segCut=false;beep();buzz([80,40,80]);
  const pc=d.gps&&sm>50?pace(sp,sm):null;say(`Lap ${d.laps.length}. ${spoken(sp)}.${pc?' Pace '+pc.replace(':',' ')+' per mile.':''}${d.gps?' Total '+miS(d.dist)+' miles.':''}`);save();paintC(true)}
 function cElapsed(d){const now=Date.now();let rest=(d.restMs||0)+(d.pauseMs||0);if(d.resting)rest+=now-d.restStart;if(d.paused)rest+=now-d.pauseStart;return Math.max(0,now-d.startMs-rest)}
 function cPhase(d,ms){const s=ms/1000;if(d.mode==='copd'){const k=Math.floor(s/60)%2;return{t:k?'Easy':'Work',rest:!!k,key:Math.floor(s/60)}}if(d.mode==='vig'){if(s<300)return{t:'Warm-up (easy)',rest:true,key:-1};const q=Math.floor((s-300)/60)%3;return{t:q===0?'HARD':'Easy',rest:q!==0,key:Math.floor((s-300)/60)}}if(d.mode==='pad')return{t:d.resting?'Resting':'Walking',rest:!!d.resting,key:d.resting?1:0};return null}
 function routeSvg(pts,w,h,cls){if(!pts||pts.length<2)return `<svg viewBox="0 0 ${w} ${h}" class="${cls||'route'}"><text x="${w/2}" y="${h/2}" text-anchor="middle" fill="#a4b6aa" font-size="13">Route appears as you move</text></svg>`;
  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),k=Math.cos(la[0]*Math.PI/180),x0=Math.min(...lo),x1=Math.max(...lo),y0=Math.min(...la),y1=Math.max(...la),sx=(x1-x0)*k||1e-6,sy=(y1-y0)||1e-6,sc=Math.min((w-16)/sx,(h-16)/sy),ox=(w-sx*sc)/2,oy=(h-sy*sc)/2;
  const P=p=>[(ox+(p[1]-x0)*k*sc).toFixed(1),(h-oy-(p[0]-y0)*sc).toFixed(1)],st=P(pts[0]),en=P(pts[pts.length-1]);
- return `<svg viewBox="0 0 ${w} ${h}" class="${cls||'route'}" role="img" aria-label="Route map"><polyline fill="none" stroke="#b7f36c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>P(p).join(',')).join(' ')}"/><circle cx="${st[0]}" cy="${st[1]}" r="5" fill="#edf5ef"/><circle cx="${en[0]}" cy="${en[1]}" r="6" fill="#e8ff9a" stroke="#0b120e" stroke-width="2"/></svg>`}
+ const segs=[[]];pts.forEach((p,k)=>{if((p[3]===1||p[2]===1)&&k)segs.push([]);segs[segs.length-1].push(p)});
+ return `<svg viewBox="0 0 ${w} ${h}" class="${cls||'route'}" role="img" aria-label="Route map">${segs.filter(g=>g.length>1).map(g=>`<polyline fill="none" stroke="#b7f36c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${g.map(p=>P(p).join(',')).join(' ')}"/>`).join('')}<circle cx="${st[0]}" cy="${st[1]}" r="5" fill="#edf5ef"/><circle cx="${en[0]}" cy="${en[1]}" r="6" fill="#e8ff9a" stroke="#0b120e" stroke-width="2"/></svg>`}
 function lapRows(d,n){const L=d.laps;if(!L.length)return'';return `<div class="laps">${L.slice(-n).map((l,j)=>{const i=L.length-Math.min(n,L.length)+j,pv=L[i-1]||{ms:0,m:0};return `<div class="lap"><span>Lap ${i+1}${l.auto?' ·auto':''}</span><b class="mono">${hms(l.ms-pv.ms)}</b>${d.gps?`<span class="mono">${miS(l.m-pv.m)} mi · ${d.type==='bike'?mph(l.ms-pv.ms,l.m-pv.m)+' mph':pace(l.ms-pv.ms,l.m-pv.m)+'/mi'}</span>`:''}</div>`}).reverse().join('')}</div>`}
 function paintC(force){const d=S.cdraft;if(!d||tab!=='cardio')return;if(!force&&Date.now()-lastPaint<700)return;lastPaint=Date.now();const ms=cElapsed(d),set=(id,v)=>{const e=$(id);if(e)e.innerHTML=v};
  if(d.gps){set('cDist',miS(d.dist));set('cAvg',speedOrPace(d,ms,d.dist));set('cCur',d.type==='bike'?curMph(d):curPace(d));set('cGps',d.gpsErr?esc(d.gpsErr):d.acc?`GPS ±${d.acc} m${d.acc>35?' · weak signal, waiting':''}`:'Searching for GPS…');const r=$('cRoute');if(r)r.innerHTML=routeSvg(d.pts,320,150)}
@@ -1092,7 +1094,7 @@ function cardioFinishSheet(){const d=S.cdraft,ms=cElapsed(d),min=Math.max(1,Math
 function fastestMile(pts,laps){let best=null;
  if(pts&&pts.length>2){const cum=[0];for(let k=1;k<pts.length;k++)cum[k]=cum[k-1]+(pts[k][3]?0:hav(pts[k-1],pts[k]));let i=0;
   for(let j=1;j<pts.length;j++){if(pts[j][3]){i=j;continue}while(i<j&&cum[j]-cum[i+1]>=MI&&!pts[i+1][3])i++;const dm=cum[j]-cum[i];if(dm>=MI){const t=(pts[j][2]-pts[i][2])*MI/dm;if(!best||t<best)best=t}}}
- if(best==null&&laps&&laps.length){const L=laps.map((l,k)=>{const pv=laps[k-1]||{ms:0,m:0};return{ms:l.ms-pv.ms,m:l.m-pv.m}});for(let a=0;a<L.length;a++){let ms=0,m=0;for(let b=a;b<L.length;b++){ms+=L[b].ms;m+=L[b].m;if(m>=MI*.97){const t=ms*MI/m;if(!best||t<best)best=t;break}}}}
+ if(best==null&&laps&&laps.length&&!(pts&&pts.length>2)){const L=laps.map((l,k)=>{const pv=laps[k-1]||{ms:0,m:0};return{ms:l.ms-pv.ms,m:l.m-pv.m,cut:!!l.cut||(k>0&&(l.seg||0)!==(laps[k-1].seg||0))}});for(let a=0;a<L.length;a++){if(L[a].cut&&a>0){}let ms=0,m=0;for(let b=a;b<L.length;b++){if(b>a&&L[b].cut)break;ms+=L[b].ms;m+=L[b].m;if(m>=MI*.97){const t=ms*MI/m;if(!best||t<best)best=t;break}}}}
  return best}
 function cardioPRs(e){if(!e.dist||!['run','walk'].includes(e.type))return[];S.cprs=S.cprs||{};const P=S.cprs[e.type]=S.cprs[e.type]||{},out=[],nm=CT[e.type].n.split(' ')[0];
  const best=fastestMile(e._pts,e.laps);
@@ -1373,7 +1375,7 @@ function act(a,id){switch(a){
   const ph=placeholder(e,si,lastFor(e.name));const load=s.load!==''?s.load:ph.load,reps=s.reps!==''?s.reps:ph.reps;
   if(!isNum(reps,1,1000)){toast('Enter reps first');document.querySelector(`[data-f=reps][data-e="${ei}"][data-s="${si}"]`)?.focus();break}
   if(load!==''&&load!=null&&!isNum(load,0,100000)){toast('Weight looks off');break}
-  s.load=load??'';s.reps=String(reps);s.done=true;buzz();
+  s.load=load??'';s.reps=String(reps);s.done=true;buzz();{const mxl=rules().maxLb;if(mxl&&+s.load>mxl)toast(`Above your clinician\u2019s ${mxl} lb limit. Drop the weight.`)}
   if(+s.load>0&&+s.reps<=15){const e1=+s.load*(1+ +s.reps/30),hist=bestE1(e.name),inDraft=Math.max(0,...e.sets.filter((x,i)=>i!==si&&x.done&&+x.load>0).map(x=>+x.load*(1+ +x.reps/30)));if(hist>0&&e1>Math.max(hist,inDraft)+0.4){s.pr=true;celebrate('New PR!',`${e.name}: ${s.load} ${S.draft.units} × ${s.reps}`)}}
   if(!S.draft.flag)timerStart(S.profile.rest);save();render();break}
  case 'tAdd':if(S.timer){S.timer.end+= +id*1000;S.timer.total=Math.max(S.timer.total,(S.timer.end-Date.now())/1000);S.timer.fired=false;save();tick()}break;
@@ -1402,7 +1404,7 @@ function act(a,id){switch(a){
  case 'iqNext':{if(istep===0&&(!isNum(iq.age,13,110))){toast('Enter your age');break}if(istep===1&&(iq.active==null||iq.symptoms==null||iq.heart==null||iq.kidney==null)){toast('Answer all four questions');break}if(istep===2&&iq.cancer&&!iq.cancerPhase){toast('Pick in treatment or finished');break}
   istep++;render();window.scrollTo(0,0);break}
  case 'iqBack':if(istep===0){iq=null;go(S.intake?'more':'home')}else{istep--;render()}break;
- case 'iqFinish':{const oldK=S.clearedFor;S.intake={...iq,updated:new Date().toISOString()};if(clearance(S.intake)==='go')S.cleared=false;else if(S.cleared&&oldK!==clrKey(S.intake)){S.cleared=false;toast('Your health answers changed, so clearance needs confirming again')}if(S.nutr.setup&&S.nutr.exp&&!nMissing().length)S.nutr.targets=calcTargets(S.nutr.exp);fixKidney();
+ case 'iqFinish':{if(iq.copd&&iq.spo2Target!=null&&iq.spo2Target!==''&&!isNum(iq.spo2Target,85,100)){toast('Oxygen target should be 85–100%. Check with your care team, or leave it blank for 88%.');break}const oldK=S.clearedFor;S.intake={...iq,updated:new Date().toISOString()};if(clearance(S.intake)==='go')S.cleared=false;else if(S.cleared&&oldK!==clrKey(S.intake)){S.cleared=false;toast('Your health answers changed, so clearance needs confirming again')}if(S.nutr.setup&&S.nutr.exp&&!nMissing().length)S.nutr.targets=calcTargets(S.nutr.exp);fixKidney();
 try{const q=new URLSearchParams(location.search);if(q.has('steps')||q.has('weight')||q.has('rhr')){const got=applyHealth(parseHealth([...q].map(([a,b])=>a+'='+b).join(' ')));history.replaceState(null,'',location.pathname);if(got.length)setTimeout(()=>toast('Imported from Health: '+got.join(', ')),600)}}catch(e){}if(id==='plan')buildPlan();save();iq=null;go(id==='plan'?'train':'home');toast(id==='plan'?'Your plan is ready':'Profile saved');break}
  case 'rebuild':ask('Rebuild my plan?','Replaces the "My Canon Plan" workouts with a fresh plan from your profile. Other workouts and your history stay.','Rebuild',()=>{buildPlan();save();go('train');toast('Plan rebuilt')});break;
  case 'cleared':ask('Confirm clearance','Only tap yes if a doctor has told you it is OK to exercise. This unlocks normal training.','Yes, I am cleared',()=>{S.cleared=true;S.clearedAt=new Date().toISOString();S.clearedFor=clrKey(S.intake);save();render();toast('Noted. Train smart.')});break;
@@ -1462,16 +1464,16 @@ try{const q=new URLSearchParams(location.search);if(q.has('steps')||q.has('weigh
  case 'cGps':cpick.gps=id==='1';cardioPlanSheet(cpick.type);break;
  case 'cLapMi':cpick.lapMi=+id;cardioPlanSheet(cpick.type);break;
  case 'cLap':addLap(S.cdraft,false);break;
- case 'cPause':{const d=S.cdraft;if(d.paused){d.pauseMs+=Date.now()-d.pauseStart;d.paused=false;d.lastPt=null;if(d.gps)gpsStart();say('Resumed')}else{d.paused=true;d.pauseStart=Date.now();d.lastPt=null;say('Paused')}save();render();break}
+ case 'cPause':{const d=S.cdraft;if(d.paused){d.pauseMs+=Date.now()-d.pauseStart;d.paused=false;d.lastPt=null;d.seg=(d.seg||0)+1;d.segCut=true;if(d.gps)gpsStart();say('Resumed')}else{d.paused=true;d.pauseStart=Date.now();d.lastPt=null;say('Paused')}save();render();break}
  case 'cVoice':{S.cdraft.voice=!S.cdraft.voice;S.profile.voice=S.cdraft.voice;save();render();if(S.cdraft.voice)say('Voice cues on');break}
- case 'cResume':{const d=S.cdraft;if(d.paused&&d.finPause){d.pauseMs+=Date.now()-d.pauseStart;d.paused=false;d.finPause=false;d.lastPt=null;if(d.gps)gpsStart()}save();close();render();break}
+ case 'cResume':{const d=S.cdraft;if(d.paused&&d.finPause){d.pauseMs+=Date.now()-d.pauseStart;d.paused=false;d.finPause=false;d.lastPt=null;d.seg=(d.seg||0)+1;d.segCut=true;if(d.gps)gpsStart()}save();close();render();break}
  case 'cPad':{const d=S.cdraft;if(d.resting){d.restMs=(d.restMs||0)+(Date.now()-d.restStart);d.resting=false}else{d.resting=true;d.restStart=Date.now();d.bouts=(d.bouts||0)+1}save();render();break}
  case 'cCancel':ask('Cancel cardio?','This session will not be saved.','Cancel session',()=>{gpsStop();S.cdraft=null;save();go('home')});break;
  case 'cFinish':{cpick.rpe=null;const d=S.cdraft;if(d.resting){d.restMs+=Date.now()-d.restStart;d.resting=false}if(!d.paused){d.paused=true;d.pauseStart=Date.now();d.finPause=true;d.lastPt=null}save();cardioFinishSheet();break}
  case 'cRpe':cpick.rpe=+id;document.querySelectorAll('[data-act=cRpe]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));break;
  case 'cSave':{const d=S.cdraft,ms=cElapsed(d),min=Math.max(1,Math.round(ms/60000)),hr=$('cfHR').value.trim(),di=$('cfDist').value.trim();gpsStop();
-  const step=Math.max(1,Math.ceil(d.pts.length/250)),route=d.gps?d.pts.filter((p,i)=>i%step===0||i===d.pts.length-1).map(p=>[p[0],p[1]]):null;
-  const e={id:uid(),type:d.type,zone:d.zone,min,ms,start:d.start,end:new Date().toISOString(),kcal:cKcal(d,ms/60000),avgHR:isNum(hr,40,220)?+hr:null,dist:isNum(di,0,200)?+(+di*MI).toFixed(0):(d.gps?Math.round(d.dist):null),rpe:cpick.rpe||null,speed:d.speed,grade:d.grade,bouts:d.bouts||0,u:'m',gps:d.gps,laps:d.laps.map(l=>({ms:l.ms,m:Math.round(l.m)})),route};
+  const step=Math.max(1,Math.ceil(d.pts.length/250)),route=d.gps?d.pts.filter((p,i)=>i%step===0||i===d.pts.length-1).map(p=>p[3]?[p[0],p[1],1]:[p[0],p[1]]):null;
+  const e={id:uid(),type:d.type,zone:d.zone,min,ms,start:d.start,end:new Date().toISOString(),kcal:cKcal(d,ms/60000),avgHR:isNum(hr,40,220)?+hr:null,dist:isNum(di,0,200)?+(+di*MI).toFixed(0):(d.gps?Math.round(d.dist):null),rpe:cpick.rpe||null,speed:d.speed,grade:d.grade,bouts:d.bouts||0,u:'m',gps:d.gps,laps:d.laps.map(l=>({ms:l.ms,m:Math.round(l.m),seg:l.seg||0,cut:!!l.cut})),route};
   e._pts=d.pts;const prs=cardioPRs(e);delete e._pts;S.cardio.push(e);S.cdraft=null;save();close();go('home');const a=cardioAdvice();
   if(prs.length)setTimeout(()=>celebrate(prs.length>1?'New cardio PRs!':'New cardio PR!',prs.join(' · ')),200);
   toast(`Saved. ${cardioWeek()}${a.week?' / '+a.week:''} cardio minutes this week.`);break}
@@ -1531,9 +1533,9 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 
 /* ---------- update check ---------- */
-const APP_VER='v1.4.2';
+const APP_VER='v1.4.3';
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+\.\d+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
+async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+(?:\.\d+)+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
 if(S.labs&&!S.labs.items){const old=S.labs,items={};['bp','a1c','glucose','platelets','hemoglobin','egfr','ldl'].forEach(k=>{if(old[k]!=null&&old[k]!=='')items[k]={v:String(old[k]),date:old.date?String(old.date).slice(0,10):'',src:'records (v1.0)',added:old.date||''}});S.labs={items}}
