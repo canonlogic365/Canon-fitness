@@ -177,6 +177,7 @@ h1{font-size:clamp(34px,9vw,48px);text-transform:none}h2{font-size:25px;font-wei
 .mbar .track em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e8ff9a;opacity:.7}
 .sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .linkbtn{background:none;border:0;padding:0;min-height:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline}
+.swaprow{display:flex;gap:10px;align-items:center;text-align:left}.swaprow img,.swaprow .noimg{width:52px;height:52px;flex:none;border-radius:10px;object-fit:cover;background:#fff}.swaprow .noimg{background:#26342c}.swaprow small{display:block}
 .cues{margin:0;padding-left:22px;display:grid;gap:8px;font-size:16px}
 .btnlink{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:var(--panel2,#223027);border:1px solid var(--line);color:var(--ink);font-weight:800;text-decoration:none;padding:10px 14px;text-align:center}
 .btnlink.primary{background:var(--accent);color:var(--dark);border-color:var(--accent)}
@@ -210,7 +211,7 @@ body[data-tab=recover]::before{background-image:url("data:image/svg+xml;utf8,<sv
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.celebrate i{display:none}button:active{transform:none}}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.4.3 · integrity fixes</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.5 · smart swaps</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -1132,6 +1133,34 @@ function healthSheet(paste){const k=dkey(new Date()),last=S.hk.last;
  <p class="muted" style="font-size:15px"><b>Daily use:</b> run Canon Health (or say "Hey Siri, Canon Health"), open this app, tap <b>Paste from Apple Health</b>. Optional: Shortcuts → Automation → Time of Day to run it every evening.</p>
  <small>Why not automatic? Only App Store apps can read Health in the background. A native version would need a $99/year Apple developer account.</small></details></div>`)}
 
+
+/* ---------- v1.5: smart in-workout swaps ---------- */
+let swapWhy='';
+function swapCands(name){const d=S.draft,cur=lookup(name)||{},ch=chainFor(name),inW=new Set(d.exercises.map(e=>e.name)),m=S.profile.equip||'full',ok=EQUIP[m]&&EQUIP[m][1];
+ return catalog.filter(c=>c.name!==name&&!inW.has(c.name)&&!isBanned(c.name)&&(!ok||ok.includes(c.equipment))).map(c=>{let sc=0,why='';const inCh=ch&&ch.chain.includes(c.name),samePat=c.pattern===cur.pattern,sameMus=MUSCLE(c.pattern||'')===MUSCLE(cur.pattern||''),diffEq=c.equipment!==cur.equipment;
+  if(!samePat&&!sameMus&&!inCh)return null;
+  if(inCh){sc+=swapWhy==='hurt'?8:3;why=swapWhy==='hurt'?'Joint-friendlier option':'Coach-approved swap'}
+  if(samePat){sc+=4;why=why||'Same movement'}else if(sameMus){sc+=2;why=why||'Same muscle'}
+  if(swapWhy==='busy'&&diffEq){sc+=3;why=why+' · different equipment'}
+  if(swapWhy==='variety'&&diffEq&&samePat)sc+=2;
+  if(swapWhy==='hurt'&&/Machine|Cable/.test(c.equipment||'')){sc+=1}
+  if(DEMO[c.name])sc+=.3;if(lastFor(c.name))sc+=.5;return{c,sc,why}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,6)}
+function swapSheet(ei){const d=S.draft,e=d.exercises[ei],done=e.sets.filter(s=>s.done).length,list=swapCands(e.name),plan=d.planId&&S.plans.find(p=>p.id===d.planId);
+ sheet('Swap '+esc(e.name),`<div class="stack">
+ <div class="opt">${[['busy','Equipment busy'],['hurt','It hurts'],['variety','Want variety']].map(([k,l])=>btn(l,'swapWhy',ei+':'+k,swapWhy===k?'on':'')).join('')}</div>
+ ${done?`<div class="hint">Your ${done} logged set${done>1?'s':''} stay${done>1?'':'s'} saved under ${esc(e.name)}. The new exercise gets the remaining sets.</div>`:''}
+ ${swapWhy==='hurt'?`<div class="hint">If it hurts, also log the pain level. 6 or higher cuts the weight. ${btn('Log pain','painLog',ei,'compact','style="min-height:34px;padding:3px 10px"')}</div>`:''}
+ <b>Best swaps for you</b>
+ ${list.length?list.map(({c,why})=>{const l=lastFor(c.name),r=S.recs[c.name],t=l&&l.e.sets[0];return `<button class="pick swaprow" data-act="swapTo" data-id="${ei}|${catalog.indexOf(c)}">${DEMO[c.name]?`<img loading="lazy" src="${DEMO_BASE+DEMO[c.name].i[1]}" alt="" onerror="this.remove()">`:'<span class="noimg"></span>'}<span><b>${esc(c.name)}</b><small>${esc(why)} · ${esc(c.equipment||'')}${r&&r.load?` · next ${esc(r.load)} ${esc(d.units)}`:t?` · last ${esc(t.load||'BW')}×${esc(t.reps)}`:''}</small></span></button>`}).join(''):empty('No close matches for your profile and equipment. Try search.')}
+ ${plan&&plan.exercises.some(x=>x.name===e.name)?`<label class="checkline"><input type="checkbox" id="swapPlan" ${S.profile.swapToPlan?'checked':''}> Also use it in my "${esc(plan.name)}" plan from now on</label>`:''}
+ ${btn('🔍 Search all exercises','swapLive',ei,'full')}</div>`)}
+function swapApply(ei,c,toPlan){const d=S.draft,old=d.exercises[ei];if(!old)return;const done=old.sets.filter(s=>s.done),left=Math.max(1,old.sets.length-done.length),r=S.recs[c.name],l=lastFor(c.name);
+ const pre=r&&r.load?String(r.load):l&&l.e.sets[0]&&l.e.sets[0].load?String(l.e.sets[0].load):'';
+ const x={name:c.name,convention:c.convention,target:old.target,swappedFrom:old.name,sets:Array.from({length:left},()=>({load:pre,reps:'',rir:'',done:false}))};
+ if(done.length){old.sets=done;d.exercises.splice(ei+1,0,x)}else d.exercises[ei]=x;
+ let pl='';if(toPlan&&d.planId){const plan=S.plans.find(p=>p.id===d.planId),pe=plan&&plan.exercises.find(e=>e.name===old.name);if(pe){pe.name=c.name;pe.convention=c.convention;pl=' and in your plan'}}
+ save();close();render();toast(`Swapped to ${c.name}${pl}${done.length?'. Earlier sets kept.':''}`)}
+
 /* ---------- views ---------- */
 const icons={home:'<path d="M3 10 12 3l9 7v10H3z"/><path d="M9 20v-7h6v7"/>',train:'<path d="M6 7v10M3 9v6m15-8v10m3-8v6M6 12h12"/>',recover:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',fuel:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>',progress:'<path d="M3 3v18h18M7 16l5-5 4 3 5-7"/>',more:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
 const TABS=[['home','Today'],['train','Train'],['fuel','Fuel'],['progress','Progress'],['more','Me']];
@@ -1213,10 +1242,10 @@ function live(){const d=S.draft,done=doneSets(d),total=allSets(d),u=d.units,rir=
  ${(d.notes2||[]).map(n=>`<div class="flag">${esc(n)}</div>`).join('')}
  ${d.deload?'<div class="hint"><b>Deload session.</b> Same weights, fewer sets, stop 3+ reps short.</div>':''}
  ${[...rules().cues].map(c=>`<div class="hint">${esc(c)}</div>`).join('')}
- ${d.exercises.map((e,ei)=>{const prev=lastFor(e.name);return card(`<div class="exhead">${DEMO[e.name]?`<button class="exthumb" data-act="cues" data-id="${esc(e.name)}" aria-label="How to do ${esc(e.name)}"><img loading="lazy" src="${DEMO_BASE+DEMO[e.name].i[1]||''}" alt="" onerror="this.parentNode.remove()"></button>`:''}<div style="flex:1"><h3>${esc(e.name)}</h3><small>${esc(e.target?e.target+' reps':'')}${e.target?' · ':''}${esc(e.convention)} · <button class="linkbtn" data-act="cues" data-id="${esc(e.name)}">How to ›</button></small></div>${btn('⋯','exMenu',ei,'iconbtn ghost','aria-label="Exercise options"')}</div>
+ ${d.exercises.map((e,ei)=>{const prev=lastFor(e.name);return card(`<div class="exhead">${DEMO[e.name]?`<button class="exthumb" data-act="cues" data-id="${esc(e.name)}" aria-label="How to do ${esc(e.name)}"><img loading="lazy" src="${DEMO_BASE+DEMO[e.name].i[1]||''}" alt="" onerror="this.parentNode.remove()"></button>`:''}<div style="flex:1"><h3>${esc(e.name)}</h3>${e.swappedFrom?`<small class="muted">swapped from ${esc(e.swappedFrom)}</small><br>`:''}<small>${esc(e.target?e.target+' reps':'')}${e.target?' · ':''}${esc(e.convention)} · <button class="linkbtn" data-act="cues" data-id="${esc(e.name)}">How to ›</button></small></div>${btn('⇄','swapOpen',ei,'iconbtn ghost','aria-label="Swap exercise"')}${btn('⋯','exMenu',ei,'iconbtn ghost','aria-label="Exercise options"')}</div>
  ${prev?`<div class="lastline">Last (${esc(fmtDate(prev.s.ended))}): ${prev.e.sets.map(a=>`${a.load===''?'BW':esc(a.load)}×${esc(a.reps)}`).join(', ')}</div>`:''}
  ${coachLine(e,u)}
- ${isBanned(e.name)?`<div class="flag">⚠ Flagged for your profile (${esc(bannedWhy(e.name))}). ${btn('Swap it','swapLive',ei,'compact','style="min-height:36px;padding:4px 10px;margin-left:4px"')}</div>`:''}
+ ${isBanned(e.name)?`<div class="flag">⚠ Flagged for your profile (${esc(bannedWhy(e.name))}). ${btn('Swap it','swapOpen',ei,'compact','style="min-height:36px;padding:4px 10px;margin-left:4px"')}</div>`:''}
  ${S.pain[e.name]?`<div class="coach ${S.pain[e.name].score>=6?'down':S.pain[e.name].score>=4?'stall':'up'}"><b>Pain ${S.pain[e.name].score}/10</b><span>${S.pain[e.name].score>=6?'Red: stop this one today or swap it.':S.pain[e.name].score>=4?'Yellow: keep the weight, don\'t push.':'Green: fine to continue.'}</span></div>`:''}
  <div class="sets ${rir?'rir':''}"><div class="setrow setlabels"><span>Set</span><span>${u}</span><span>Reps</span>${rir?'<span>RIR</span>':''}<span>✓</span></div>
  ${e.sets.map((s,si)=>{const ph=placeholder(e,si,prev);return `<div class="setrow ${s.done?'done':''}"><span class="setn">${si+1}${s.pr?'<span class="prtag">PR</span>':''}</span><input aria-label="Set ${si+1} weight" data-f="load" data-e="${ei}" data-s="${si}" inputmode="decimal" enterkeyhint="next" value="${esc(s.load)}" placeholder="${esc(ph.load)}"><input aria-label="Set ${si+1} reps" data-f="reps" data-e="${ei}" data-s="${si}" inputmode="numeric" enterkeyhint="done" value="${esc(s.reps)}" placeholder="${esc(ph.reps)}">${rir?`<input aria-label="Set ${si+1} reps in reserve" data-f="rir" data-e="${ei}" data-s="${si}" inputmode="numeric" value="${esc(s.rir)}" placeholder="–">`:''}${btn(s.done?'✓':'',"toggle",ei+':'+si,'chk',`aria-label="${s.done?'Undo':'Complete'} set ${si+1}"`)}</div>`}).join('')}
@@ -1296,7 +1325,8 @@ function drawResults(){const p=picker,q=p.q.toLowerCase();const a=catalog.filter
  $('libRes').innerHTML=`<small>${a.length} results</small>`+(a.map(e=>`<button class="pick" data-act="${p.mode==='browse'?'noop':'pick'}" data-id="${catalog.indexOf(e)}">${esc(e.name)}<small>${esc(e.pattern)} · ${esc(e.equipment)}${isBanned(e.name)?' · ⚠ flagged for your profile':''}</small></button>`).join('')||empty('Nothing matches. Try another filter.'))}
 function choose(e){const {mode:m,i}=picker;
  if(m==='addPlan'||m==='swapPlan'){const base={name:e.name,convention:e.convention,pattern:e.pattern||'',equipment:e.equipment||''};if(m==='swapPlan')ed.exercises[i]={...base,setCount:ed.exercises[i].setCount,target:ed.exercises[i].target};else ed.exercises.push({...base,setCount:3,target:'8–12'});picker=null;drawEditor();return}
- const d=S.draft,old=m==='swapLive'?d.exercises[i]:null,n=old?Math.max(1,old.sets.length):3;
+ if(m==='swapLive'){picker=null;swapApply(i,e,false);return}
+ const d=S.draft,old=null,n=3;
  const x={name:e.name,convention:e.convention,target:old?old.target:'8–12',sets:Array.from({length:n},()=>({load:'',reps:'',rir:'',done:false}))};
  if(old)d.exercises[i]=x;else d.exercises.push(x);save();close();render();toast(old?'Swapped':'Exercise added');
  if(!old)setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),50)}
@@ -1364,8 +1394,11 @@ function act(a,id){switch(a){
  case 'start':{const p=S.plans.find(x=>x.id===id);if(p)start(p);break}
  case 'blank':start({name:'Quick workout',exercises:[]});break;
  case 'addExercise':openPicker('addLive');break;
- case 'exMenu':{const e=S.draft.exercises[+id],has=e.sets.some(s=>s.done);sheet(esc(e.name),`<div class="stack">${btn('How to do it + demo','cues',e.name,'full')}${btn('This hurts: log pain 0–10','painLog',id,'full')}${btn('Swap for another exercise','swapLive',id,'full')}${btn('Move up','mvLive',id+':-1','full')}${btn('Move down','mvLive',id+':1','full')}${btn('Remove from workout','rmLive',id,'danger full')}${has?'<small>Removing it also drops its checked sets.</small>':''}</div>`);break}
- case 'swapLive':openPicker('swapLive',+id);break;
+ case 'exMenu':{const e=S.draft.exercises[+id],has=e.sets.some(s=>s.done);sheet(esc(e.name),`<div class="stack">${btn('How to do it + demo','cues',e.name,'full')}${btn('This hurts: log pain 0–10','painLog',id,'full')}${btn('Swap for another exercise','swapOpen',id,'full')}${btn('Move up','mvLive',id+':-1','full')}${btn('Move down','mvLive',id+':1','full')}${btn('Remove from workout','rmLive',id,'danger full')}${has?'<small>Removing it also drops its checked sets.</small>':''}</div>`);break}
+ case 'swapLive':close();openPicker('swapLive',+id);break;
+ case 'swapOpen':close();swapWhy='';swapSheet(+id);break;
+ case 'swapWhy':{const [ei,k]=id.split(':');swapWhy=swapWhy===k?'':k;swapSheet(+ei);break}
+ case 'swapTo':{const [ei,ci]=id.split('|').map(Number),pc=$('swapPlan');if(pc){S.profile.swapToPlan=pc.checked}swapApply(ei,catalog[ci],!!(pc&&pc.checked));break}
  case 'mvLive':{const [i,dir]=id.split(':').map(Number),j=i+dir,x=S.draft.exercises;if(j>=0&&j<x.length)[x[i],x[j]]=[x[j],x[i]];save();close();render();break}
  case 'rmLive':S.draft.exercises.splice(+id,1);save();close();render();toast('Removed');break;
  case 'addSet':{const e=S.draft.exercises[+id];if(e.sets.length>=30)break;e.sets.push({load:'',reps:'',rir:'',done:false});save();render();break}
@@ -1533,7 +1566,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 
 /* ---------- update check ---------- */
-const APP_VER='v1.4.3';
+const APP_VER='v1.5';
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+(?:\.\d+)+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
