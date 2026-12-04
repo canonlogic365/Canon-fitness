@@ -209,9 +209,19 @@ body[data-tab=recover]::before{background-image:url("data:image/svg+xml;utf8,<sv
 @media(min-width:740px){.wrap{padding:0 24px}.livebar{margin:0 -24px;padding-left:24px;padding-right:24px}.modal{align-items:center}}
 @media(max-width:360px){.wrap{padding:0 10px}.card{padding:12px}.setrow,.rir .setrow{gap:5px}.timer .clock{font-size:26px;min-width:72px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.celebrate i{display:none}button:active{transform:none}}
+.askc .coachlog{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.cb{padding:10px 13px;border-radius:16px;max-width:90%;line-height:1.45;font-size:15px;word-wrap:break-word}
+.cb.me{align-self:flex-end;background:var(--accent);color:var(--dark);border-bottom-right-radius:5px}
+.cb.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.cb.err{align-self:stretch;background:#3a1f1b;color:var(--bad);border:1px solid #6b2f27}
+.cb .dots{color:var(--muted);animation:cpulse 1.2s infinite}@keyframes cpulse{50%{opacity:.4}}
+.coachhint{padding:14px;border:1px dashed var(--line);border-radius:14px;font-size:14px}
+.coachin{display:flex;gap:8px;align-items:flex-end}.askc .chips button{min-height:36px}.coachin textarea{flex:1;resize:none;min-height:48px}.coachin button{flex:none}
+.coachfoot{display:flex;justify-content:space-between;align-items:center;gap:8px}.coachfoot span{display:flex;gap:4px}
+.coachrow{border-color:#3d5b2a;background:linear-gradient(135deg,#1c2a1a,#18231e)}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.5 · smart swaps</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.6 · Ask Coach</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -717,7 +727,7 @@ function summarySheet(x){const cheer=CHEERS[Math.floor(Math.random()*CHEERS.leng
  if(x.mile)setTimeout(()=>celebrate(`${x.mile}-week streak`,'Consistency wins.'),250);else if(x.prs.length)setTimeout(()=>celebrate(x.prs.length>1?`${x.prs.length} new PRs`:'New PR!','Strong session.'),250)}
 function fabSheet(){const next=nextPlan();
  sheet('Log',`<div class="fabgrid">${S.draft?btn('Resume workout','nav','train','primary'):btn(next?`Start ${esc(next.name)}`:'Start a workout','fabStart','','primary')}
- ${btn(S.cdraft?'Resume cardio':'Cardio','cardio','',S.cdraft?'primary':'')}${btn('Search food','fSearch')}${btn('Scan barcode','scan')}${btn('Quick add food','nQuick')}${btn('Log weight','fabWeight')}${btn('Daily check-in','nav','recover')}${btn('Habits','habitsJump')}${btn('Apple Health sync','health')}</div>`)}
+ ${btn(S.cdraft?'Resume cardio':'Cardio','cardio','',S.cdraft?'primary':'')}${btn('🤖 Ask Coach','coach')}${btn('Search food','fSearch')}${btn('Scan barcode','scan')}${btn('Quick add food','nQuick')}${btn('Log weight','fabWeight')}${btn('Daily check-in','nav','recover')}${btn('Habits','habitsJump')}${btn('Apple Health sync','health')}</div>`)}
 function weightSheet(){const k=dkey(new Date());sheet('Log weight',`<div class="stack"><label>Today's weight (lb)<input id="fwIn" inputmode="decimal" value="${esc(S.weights[k]??'')}"></label>${btn('Save','fabWSave','','primary full')}<small>Weigh in most mornings. The trend line smooths out water swings.</small></div>`);setTimeout(()=>$('fwIn')&&$('fwIn').focus(),60)}
 const MUSCLE=p=>/Horizontal press|Chest/.test(p)?'Chest':/pull/.test(p)?'Back':/Vertical press|delts/.test(p)?'Shoulders':/Squat|hinge|Glute|Knee|Calves/.test(p)?'Legs':/Elbow/.test(p)?'Arms':/Core/.test(p)?'Core':'Other';
 let liftSel=null;
@@ -1202,6 +1212,7 @@ function home(){
  <div class="rings">${ring(st.thisWeek/st.pd,'Train',`${st.thisWeek}/${st.pd}`,'this week','nav','progress')}${N.setup&&pt?ring(pd/pt,'Protein',`${Math.round(pd)}`,`of ${pt} g`,'nav','fuel'):N.setup?ring(0,'Protein',`${Math.round(pd)}`,'g today','nav','fuel'):ring(0,'Protein','–','set up','nSetup')}${hs.length?ring(hd/hs.length,'Habits',`${hd}/${hs.length}`,'today','habitsJump'):ring(0,'Habits','–','set up','habitSetup')}</div>
  ${(()=>{const pt=points(),L=level(pt);return `<div class="lvl"><b>Level ${L.lv}</b><div class="track"><span style="width:${Math.round(L.pct*100)}%"></span></div><small class="mono">${pt.toLocaleString()} pts</small></div>`})()}
  ${alerts()}
+ <button class="rowlink coachrow" data-act="coach"><span><b>🤖 Ask Coach</b><small>${aiKey()?'Questions about your training, answered with your data':'Set up your AI coach (uses your Claude API key)'}</small></span><span class="chev">›</span></button>
  ${setup.map(([t,sub,a])=>`<button class="rowlink" data-act="${a}"><span><b>${t}</b><small>${sub}</small></span><span class="chev">›</span></button>`).join('')}
  ${hs.length?habitsCard():''}
  ${card(`<div class="row between"><h2>Consistency</h2><span class="tag">${st.thisWeek}/${st.pd} THIS WEEK</span></div>
@@ -1369,10 +1380,102 @@ document.addEventListener('visibilitychange',()=>{wake();tick()});
 async function copyText(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){return false}}
 function validBackup(x){return x&&typeof x==='object'&&Array.isArray(x.plans)&&Array.isArray(x.sessions)}
 
+/* ---------- Ask Coach (Claude API, bring-your-own-key) ---------- */
+// The key is stored only on this device, in its own localStorage slot. It is NOT part of S, so backups never contain it.
+const AI_KEY='cfp-ai-key',AI_META='cfp-ai',AI_THREAD='cfp-ai-thread';
+const AI_MODELS={'claude-sonnet-5-5':{name:'Sonnet 5.5',note:'Best answers',in:2,out:10,cr:.10,cw:2.5},'claude-haiku-5-5':{name:'Haiku 5.5',note:'Fast and almost free',in:.10,out:.50,cr:.01,cw:.125}};
+const aiGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const aiPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const aiKey=()=>{try{return localStorage.getItem(AI_KEY)||''}catch(e){return ''}};
+function aiMeta(){const m=aiGet(AI_META,{});const mo=new Date().toISOString().slice(0,7);if(m.month!==mo){m.month=mo;m.spent=0;m.msgs=0}if(!AI_MODELS[m.model])m.model='claude-sonnet-5-5';return m}
+let aiBusy=false;
+function aiPrim(o,keys){const r={};for(const k of Object.keys(o||{})){const v=o[k];if(keys&&!keys.includes(k))continue;if(v==null||v==='')continue;if(['string','number','boolean'].includes(typeof v))r[k]=typeof v==='string'?v.slice(0,80):v}return r}
+function aiSets(e){return (e.sets||[]).map(x=>[x.load!=null&&x.load!==''?x.load:'',x.reps!=null&&x.reps!==''?'×'+x.reps:''].join('')).filter(Boolean).join(', ')}
+function coachContext(){const out=[],T=(t,f)=>{try{const v=f();if(v)out.push(`## ${t}\n${v}`)}catch(e){}};
+  T('Today',()=>new Date().toLocaleString(undefined,{weekday:'long',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
+  T('Profile',()=>JSON.stringify(aiPrim(S.profile)));
+  T('Health profile and the app’s safety rules (authoritative)',()=>S.intake?doctorSummary():'No health profile set up yet.');
+  T('Next planned workout',()=>{const p=nextPlan();return p?`${p.name}: ${p.exercises.map(e=>e.name+(e.target?` (${e.target})`:'')).join('; ')}`:''});
+  T('Workout in progress',()=>S.draft?`${S.draft.name}: `+S.draft.exercises.map(e=>`${e.name} [${aiSets(e)||'no sets yet'}]`).join('; '):'');
+  T('Last 6 workouts (load×reps per set)',()=>(S.sessions||[]).slice().sort((a,b)=>(b.started||'').localeCompare(a.started||'')).slice(0,6).map(s=>`${(s.started||'').slice(0,10)} ${s.name}${s.flag?' [symptoms flagged]':''}: `+s.exercises.map(e=>`${e.name} ${aiSets(e)}`).join('; ')+(s.notes?` | notes: ${String(s.notes).slice(0,120)}`:'')).join('\n'));
+  T('Progression status by lift',()=>Object.entries(S.recs||{}).slice(0,25).map(([n,r])=>`${n}: ${r.status||''}${r.next?' → '+r.next:''}`).join('\n'));
+  T('Stalls',()=>Object.keys(S.stalls||{}).length?JSON.stringify(S.stalls).slice(0,600):'');
+  T('Pain log',()=>Object.keys(S.pain||{}).length?JSON.stringify(S.pain).slice(0,600):'');
+  T('Recent check-ins (sleep, soreness, stress, etc.)',()=>(S.checkins||[]).slice(-5).map(c=>JSON.stringify(aiPrim(c))).join('\n'));
+  T('Body weight, last 6 entries',()=>Object.entries(S.weights||{}).sort().slice(-6).map(([d,v])=>`${d}: ${v}`).join(', '));
+  T('Nutrition',()=>S.nutr&&S.nutr.setup?`Targets ${JSON.stringify(S.nutr.targets||{})}; today so far ${JSON.stringify(dayTotals(dkey(new Date())))}`:'');
+  T('Recent cardio',()=>(S.cardio||[]).slice(-4).map(c=>JSON.stringify(aiPrim(c))).join('\n'));
+  T('Apple Health',()=>S.hk&&S.hk.last?`Resting HR ${S.hk.rhr||'?'}; recent steps ${JSON.stringify(Object.entries(S.hk.steps||{}).slice(-3))}`:'');
+  return out.join('\n\n').slice(0,14000)}
+const COACH_SYS=`You are Coach, the AI assistant inside Canon Fitness Pro, a personal training app. You are talking with the app's owner, who is a certified personal trainer, so you can use proper training terms.
+How to answer:
+- Be evidence-based. When the research view and what coaches commonly do in practice differ, state BOTH, clearly labelled ("Research:" / "In practice:").
+- The app's health profile and safety rules below are authoritative. Never suggest anything that breaks them (rep limits, banned movements, BP or symptom checks, clinician limits). If asked to, explain the rule instead.
+- You are not a doctor. For chest pain or pressure, fainting, severe shortness of breath, sudden severe headache, signs of stroke, or a pain that is sharp, worsening or joint-locking: tell them to stop training and get medical care (call 911 for emergencies). Do not diagnose.
+- Use their actual data (workouts, loads, check-ins) and say which numbers you are using. If data is missing, say so and ask one short question.
+- Phone-sized answers: lead with the answer, then short bullets. Under about 180 words unless they ask for more. No tables.
+- You can suggest changes to today's session or the plan, but the user makes changes in the app themselves.`;
+function aiCost(u,m){const p=AI_MODELS[m]||AI_MODELS['claude-sonnet-5-5'];return((u.input_tokens||0)*p.in+(u.output_tokens||0)*p.out+(u.cache_read_input_tokens||0)*p.cr+(u.cache_creation_input_tokens||0)*p.cw)/1e6}
+function aiMd(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[-•*]\s+/gm,'• ').replace(/\n/g,'<br>')}
+function coachBubbles(){const th=aiGet(AI_THREAD,[]);if(!th.length)return `<div class="coachhint muted">Ask about your training, a stalled lift, a sore joint, or what to do today. Coach sees your profile, plan, recent workouts and check-ins.</div>`;
+  return th.map(m=>`<div class="cb ${m.role==='user'?'me':'ai'}">${m.role==='user'?esc(m.content):aiMd(m.content)}</div>`).join('')}
+const COACH_Q=[['What should I do today?','Based on my check-ins and recent workouts, what should I do today?'],['Why is a lift stalling?','Look at my recent workouts. Which lift is stalling, and why might that be?'],['Short on time','I only have 30 minutes today. How should I cut down my next workout?'],['Something hurts','Something is bothering me during training. Help me figure out what to change today.'],['Explain my plan','Explain why my plan is set up the way it is, research view and coach view.']];
+function coachSheet(){if(!aiKey())return coachSettings(true);const m=aiMeta();
+  sheet('Ask Coach',`<div class="stack askc"><div class="coachlog" id="coachLog">${coachBubbles()}</div>
+  <div class="chips">${COACH_Q.map(([l],i)=>btn(l,'coachQ',i,'chip')).join('')}</div>
+  <div class="coachin"><textarea id="coachIn" rows="2" placeholder="Ask Coach anything…"></textarea>${btn('Send','coachSend','','primary')}</div>
+  <div class="coachfoot"><small class="muted">${AI_MODELS[m.model].name} · this month $${(m.spent||0).toFixed(2)} · ${m.msgs||0} msgs</small><span>${btn('New chat','coachNew','','ghost')}${btn('⚙︎','coachSet','','ghost','aria-label="Coach settings"')}</span></div></div>`);
+  const L=$('coachLog');if(L)L.scrollTop=L.scrollHeight}
+function coachSettings(first){const m=aiMeta(),has=!!aiKey();
+  sheet(first?'Set up Ask Coach':'Coach settings',`<div class="stack">
+  ${first?`<p class="muted">Ask Coach uses your own Claude API key. Create one at console.anthropic.com and set a monthly spending limit there first.</p>`:''}
+  <label>Claude API key<input id="aiKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has?'Saved on this device (hidden)':'sk-ant-…'}"></label>
+  <label>Model<select id="aiModel">${Object.entries(AI_MODELS).map(([id,x])=>`<option value="${id}" ${m.model===id?'selected':''}>${x.name}: ${x.note}</option>`).join('')}</select></label>
+  ${btn(has?'Save':'Save and test','coachSave','','primary full')}
+  ${has?btn('Test connection','coachTest','','full'):''}${has?btn('Remove key from this device','coachForget','','danger full'):''}
+  <p class="muted" style="font-size:13px">🔒 Your key is stored only on this device, never in your backups or on GitHub. It is sent only to Anthropic (api.anthropic.com) when you ask a question. Your training data is sent with each question so Coach can answer. Estimated cost: about $2–5 a month on Sonnet for normal use; the app tracks it below the chat.</p></div>`)}
+async function coachCall(msgs,model,maxTok,onText){const key=aiKey();
+  const body={model,max_tokens:maxTok,stream:true,system:[{type:'text',text:COACH_SYS},{type:'text',text:'# The user’s data from the app\n'+coachContext(),cache_control:{type:'ephemeral'}}],messages:msgs};
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let msg='';try{const j=await r.json();msg=j.error&&j.error.message||''}catch(e){}
+    const why=r.status===401?'Your API key was rejected. Check it in Coach settings.':r.status===402||/credit|billing/i.test(msg)?'Your Anthropic account is out of credit or hit its spending limit.':r.status===429?'Too many requests right now. Wait a minute and try again.':r.status===529||r.status>=500?'Claude is busy right now. Try again shortly.':r.status===404?'That model isn’t available on your account. Pick another in Coach settings.':`Request failed (${r.status}). ${msg}`;
+    throw new Error(why)}
+  let text='',usage={};const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
+      if(ev.type==='message_start'&&ev.message&&ev.message.usage)Object.assign(usage,ev.message.usage);
+      else if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;onText&&onText(text)}
+      else if(ev.type==='message_delta'&&ev.usage)Object.assign(usage,ev.usage);
+      else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'Stream error')}}
+  return{text,usage}}
+async function coachSend(q){q=(q||'').trim();if(!q||aiBusy)return;if(!aiKey())return coachSettings(true);aiBusy=true;
+  const th=aiGet(AI_THREAD,[]);th.push({role:'user',content:q.slice(0,2000)});aiPut(AI_THREAD,th);
+  const L=$('coachLog');if(L){L.innerHTML=coachBubbles()+`<div class="cb ai" id="coachLive"><span class="dots">Coach is thinking…</span></div>`;L.scrollTop=L.scrollHeight}
+  const inp=$('coachIn');if(inp)inp.value='';const m=aiMeta();
+  try{const {text,usage}=await coachCall(th.slice(-12).map(x=>({role:x.role,content:x.content})),m.model,1024,t=>{const el=$('coachLive');if(el){el.innerHTML=aiMd(t);const LL=$('coachLog');LL&&(LL.scrollTop=LL.scrollHeight)}});
+    th.push({role:'assistant',content:text||'(no answer)'});aiPut(AI_THREAD,th.slice(-30));
+    const mm=aiMeta();mm.spent=(mm.spent||0)+aiCost(usage,m.model);mm.msgs=(mm.msgs||0)+1;aiPut(AI_META,mm)}
+  catch(e){th.pop();aiPut(AI_THREAD,th);const el=$('coachLive');if(el){el.className='cb err';el.textContent=e.message||'Something went wrong.'}if(inp)inp.value=q;aiBusy=false;return}
+  aiBusy=false;if($('coachLog'))coachSheet()}
+/* ---------- end Ask Coach ---------- */
+
+async function coachTestRun(){toast('Testing connection…');try{await coachCall([{role:'user',content:'Reply with exactly: Coach is ready.'}],aiMeta().model,20);toast('✅ Connected. Coach is ready.');coachSheet()}catch(e){toast(e.message||'Test failed')}}
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='coachIn'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();coachSend(e.target.value)}});
+
 /* ---------- actions ---------- */
 function act(a,id){switch(a){
  case 'nav':close();go(id);break;
  case 'close':close();break;
+ case 'coach':close();coachSheet();break;
+ case 'coachSet':coachSettings(false);break;
+ case 'coachNew':aiPut(AI_THREAD,[]);coachSheet();break;
+ case 'coachQ':coachSend(COACH_Q[+id][1]);break;
+ case 'coachSend':coachSend(($('coachIn')||{}).value);break;
+ case 'coachSave':{const v=(($('aiKeyIn')||{}).value||'').trim(),mm=aiMeta();mm.model=($('aiModel')||{}).value||mm.model;aiPut(AI_META,mm);
+   if(v){if(!/^sk-ant-/.test(v)){toast('That doesn\u2019t look like a Claude API key (it starts with sk-ant-)');break}try{localStorage.setItem(AI_KEY,v)}catch(e){toast('Could not save on this device');break}}
+   if(!aiKey()){toast('Paste your API key first');break}if(v)coachTestRun();else{toast('Saved');coachSheet()}break}
+ case 'coachTest':coachTestRun();break;
+ case 'coachForget':ask('Remove API key?','Ask Coach stops working on this device until you add a key again. Your chat history is also cleared.','Remove',()=>{try{localStorage.removeItem(AI_KEY);localStorage.removeItem(AI_THREAD)}catch(e){}toast('Key removed')},true);break;
  case 'ok':{const f=onOk;close();f&&f();break}
  case 'noop':break;
  case 'split':splitSheet(id);break;
@@ -1566,7 +1669,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 
 /* ---------- update check ---------- */
-const APP_VER='v1.5';
+const APP_VER='v1.6';
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+(?:\.\d+)+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});

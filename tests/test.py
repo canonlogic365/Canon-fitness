@@ -19,7 +19,7 @@ async def main(path):
     print('timer visible', await pg.is_visible('#timer'))
     print('set2', await pg.input_value('[data-f=load][data-e="0"][data-s="1"]'), await pg.input_value('[data-f=reps][data-e="0"][data-s="1"]'))
     await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/s2.png')
-    await c('[data-act=exMenu][data-id="1"]'); await c('[data-act=swapLive]'); await c('[data-act=pick]')
+    await c('[data-act=swapOpen][data-id="1"]'); await pg.locator('#modal .swaprow').first.click(); await pg.wait_for_timeout(200)
     await c('.livebar [data-act=nav][data-id=home]')
     print('banner', await pg.is_visible('.resume'))
     await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/s3.png')
