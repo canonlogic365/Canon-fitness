@@ -221,7 +221,7 @@ body[data-tab=recover]::before{background-image:url("data:image/svg+xml;utf8,<sv
 .coachrow{border-color:#3d5b2a;background:linear-gradient(135deg,#1c2a1a,#18231e)}
 </style></head><body>
 <div class="wrap">
-<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.6 · Ask Coach</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
+<header class="top" id="header"><div class="brand"><div class="mark">C</div><div><b>CANON FITNESS PRO</b><small>v1.6.1 · Ask Coach</small></div></div><span class="pill hidden" id="storePill">Not saving</span></header>
 <main id="main"><section class="card"><h2>Loading…</h2></section></main>
 </div>
 <div class="timer hidden" id="timer"><div class="bar" id="tbar"></div><div><small>Rest</small><div class="clock" id="tclock">0:00</div></div><div class="row" style="margin-left:auto"><button data-act="tAdd" data-id="-15">−15</button><button data-act="tAdd" data-id="15">+15</button><button data-act="tSkip" class="primary">Skip</button></div></div>
@@ -1433,28 +1433,29 @@ function coachSettings(first){const m=aiMeta(),has=!!aiKey();
   <label>Model<select id="aiModel">${Object.entries(AI_MODELS).map(([id,x])=>`<option value="${id}" ${m.model===id?'selected':''}>${x.name}: ${x.note}</option>`).join('')}</select></label>
   ${btn(has?'Save':'Save and test','coachSave','','primary full')}
   ${has?btn('Test connection','coachTest','','full'):''}${has?btn('Remove key from this device','coachForget','','danger full'):''}
-  <p class="muted" style="font-size:13px">🔒 Your key is stored only on this device, never in your backups or on GitHub. It is sent only to Anthropic (api.anthropic.com) when you ask a question. Your training data is sent with each question so Coach can answer. Estimated cost: about $2–5 a month on Sonnet for normal use; the app tracks it below the chat.</p></div>`)}
+  <p class="muted" style="font-size:13px">🔒 Your key is stored only on this device, never in your backups or on GitHub. It is sent only to Anthropic (api.anthropic.com) when you ask a question. Your training data is sent with each question so Coach can answer. Estimated cost: about $5–10 a month on Sonnet for normal use (it thinks before answering), well under $1 on Haiku; the app tracks it below the chat.</p></div>`)}
 async function coachCall(msgs,model,maxTok,onText){const key=aiKey();
-  const body={model,max_tokens:maxTok,stream:true,system:[{type:'text',text:COACH_SYS},{type:'text',text:'# The user’s data from the app\n'+coachContext(),cache_control:{type:'ephemeral'}}],messages:msgs};
+  const body={model,max_tokens:model==='claude-haiku-5-5'?Math.min(maxTok,1500):maxTok,stream:true,...(model==='claude-haiku-5-5'?{thinking:{type:'disabled'}}:{output_config:{effort:'medium'}}),system:[{type:'text',text:COACH_SYS},{type:'text',text:'# The user’s data from the app\n'+coachContext(),cache_control:{type:'ephemeral'}}],messages:msgs};
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok){let msg='';try{const j=await r.json();msg=j.error&&j.error.message||''}catch(e){}
     const why=r.status===401?'Your API key was rejected. Check it in Coach settings.':r.status===402||/credit|billing/i.test(msg)?'Your Anthropic account is out of credit or hit its spending limit.':r.status===429?'Too many requests right now. Wait a minute and try again.':r.status===529||r.status>=500?'Claude is busy right now. Try again shortly.':r.status===404?'That model isn’t available on your account. Pick another in Coach settings.':`Request failed (${r.status}). ${msg}`;
     throw new Error(why)}
-  let text='',usage={};const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  let text='',usage={},stop='';const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
   while(true){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
     while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
       if(ev.type==='message_start'&&ev.message&&ev.message.usage)Object.assign(usage,ev.message.usage);
       else if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;onText&&onText(text)}
-      else if(ev.type==='message_delta'&&ev.usage)Object.assign(usage,ev.usage);
+      else if(ev.type==='message_delta'){if(ev.usage)Object.assign(usage,ev.usage);if(ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason}
       else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'Stream error')}}
-  return{text,usage}}
+  return{text,usage,stop}}
 async function coachSend(q){q=(q||'').trim();if(!q||aiBusy)return;if(!aiKey())return coachSettings(true);aiBusy=true;
   const th=aiGet(AI_THREAD,[]);th.push({role:'user',content:q.slice(0,2000)});aiPut(AI_THREAD,th);
   const L=$('coachLog');if(L){L.innerHTML=coachBubbles()+`<div class="cb ai" id="coachLive"><span class="dots">Coach is thinking…</span></div>`;L.scrollTop=L.scrollHeight}
   const inp=$('coachIn');if(inp)inp.value='';const m=aiMeta();
-  try{const {text,usage}=await coachCall(th.slice(-12).map(x=>({role:x.role,content:x.content})),m.model,1024,t=>{const el=$('coachLive');if(el){el.innerHTML=aiMd(t);const LL=$('coachLog');LL&&(LL.scrollTop=LL.scrollHeight)}});
-    th.push({role:'assistant',content:text||'(no answer)'});aiPut(AI_THREAD,th.slice(-30));
-    const mm=aiMeta();mm.spent=(mm.spent||0)+aiCost(usage,m.model);mm.msgs=(mm.msgs||0)+1;aiPut(AI_META,mm)}
+  try{const r=await coachCall(th.slice(-12).map(x=>({role:x.role,content:x.content})),m.model,4000,t=>{const el=$('coachLive');if(el){el.innerHTML=aiMd(t);const LL=$('coachLog');LL&&(LL.scrollTop=LL.scrollHeight)}});const {text,usage}=r;
+    const mm=aiMeta();mm.spent=(mm.spent||0)+aiCost(usage,m.model);mm.msgs=(mm.msgs||0)+1;aiPut(AI_META,mm);
+    if(!text.trim())throw new Error(r.stop==='refusal'?'Coach couldn\u2019t answer that one. Try rewording it.':r.stop==='max_tokens'?'Coach ran out of room while thinking and didn\u2019t write an answer. Tap Send to try again.':'Coach returned an empty answer. Tap Send to try again.');
+    th.push({role:'assistant',content:text+(r.stop==='max_tokens'?'\n\n_(Answer was cut off. Ask \u201ccontinue\u201d for the rest.)_':'')});aiPut(AI_THREAD,th.slice(-30))}
   catch(e){th.pop();aiPut(AI_THREAD,th);const el=$('coachLive');if(el){el.className='cb err';el.textContent=e.message||'Something went wrong.'}if(inp)inp.value=q;aiBusy=false;return}
   aiBusy=false;if($('coachLog'))coachSheet()}
 /* ---------- end Ask Coach ---------- */
@@ -1669,7 +1670,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='fqIn'){e.preventDefault();runSearch(t.value);return}if(e.key==='Enter'&&t.id==='bcIn'){e.preventDefault();stopScan();gotBarcode(t.value);return}if(e.key==='Enter'&&t.dataset&&t.dataset.f){e.preventDefault();const ins=[...document.querySelectorAll('input[data-f]')];const n=ins[ins.indexOf(t)+1];n?n.focus():t.blur()}});
 
 /* ---------- update check ---------- */
-const APP_VER='v1.6';
+const APP_VER='v1.6.1';
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;try{const base=location.origin+location.pathname;const h=await fetch(base+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=h.match(/<small>(v\d+(?:\.\d+)+)/);if(m&&m[1]!==APP_VER&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.pointerEvents='auto';b.style.top='calc(12px + env(safe-area-inset-top))';b.innerHTML=`New version ${esc(m[1])} is ready. <button data-act="doUpdate" style="min-height:36px;margin-left:8px;padding:4px 12px" class="primary">Update</button>`;document.body.appendChild(b)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
