@@ -1,5 +1,5 @@
 # Tests
-15 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
+17 browser test suites (Playwright, 375×740 phone viewport). Run all of them before every release, whichever AI or person made the change:
 
     pip install playwright && playwright install chromium
     bash tests/run_all.sh index.html
@@ -23,3 +23,5 @@ run_all.sh exits non-zero if any suite fails: a page error, a crash, or (test9) 
 | test13 | v1.4.2 acceptance tests: v1.3 mile→meter migration (runs once), GPS reload/pause-resume recovery, rolling fastest mile across any lap size, no miles across gaps |
 | test14 | v1.4.3 regression tests: no PR across a pause (lap fallback), full-semver update check, route segments, COPD target validation, osteoporosis clinician limits captured and applied |
 | test15 | v1.5 smart in-workout swaps: suggestions + reasons, keeps logged sets, equipment/joint/variety modes, plan update option |
+| test16 | v1.6 Ask Coach (mocked API stream) |
+| test17 | v1.7: live cardio segments (+/− speed and incline, plan auto-advance with voice, per-segment calories, GPS walks unchanged) and the HIIT section (routines, circuits, Quick start, live timer) |
